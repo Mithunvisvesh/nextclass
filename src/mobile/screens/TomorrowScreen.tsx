@@ -29,6 +29,8 @@ export const TomorrowScreen: React.FC = () => {
     freePeriods,
     isHoliday,
     holidayTitle,
+    isVacation,
+    vacationTitle,
     isSpecialTimetable,
     specialTimetableNote,
     effectiveSourceDay,
@@ -111,6 +113,16 @@ export const TomorrowScreen: React.FC = () => {
             No academic sessions are scheduled for tomorrow. Enjoy your day!
           </Text>
         </View>
+      ) : isVacation ? (
+        <View style={[styles.holidayCard, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
+          <PartyPopper size={32} color="#059669" />
+          <Text style={[styles.holidayTitle, { color: '#065F46' }]}>
+            Vacation: {vacationTitle || 'Term Break'}
+          </Text>
+          <Text style={[styles.holidaySub, { color: '#047857' }]}>
+            No academic sessions during this break.
+          </Text>
+        </View>
       ) : isSpecialTimetable ? (
         <View style={[styles.alertCard, { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' }]}>
           <AlertCircle size={18} color="#D97706" />
@@ -121,7 +133,7 @@ export const TomorrowScreen: React.FC = () => {
       ) : null}
 
       {/* Schedule Items */}
-      {!isHoliday && (
+      {!isHoliday && !isVacation && (
         <View style={styles.timelineSection}>
           <View style={styles.timelineHeader}>
             <Text style={[styles.sectionHeading, { color: colors.text }]}>Classes for Tomorrow</Text>

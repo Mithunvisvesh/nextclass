@@ -157,8 +157,11 @@ export const mobileStorageService = {
       const rawTimetable = await storage.getItem(STORAGE_KEYS.USER_TIMETABLE);
       if (rawTimetable) {
         const parsed = JSON.parse(rawTimetable);
+        // Salvage: load the valid subset even when some records fail
+        // validation, so one malformed class never wipes the whole timetable.
+        // (Backup import still rejects any error.)
         const v = validateTimetable(parsed);
-        if (v.isValid && v.data) timetable = v.data;
+        if (v.data) timetable = v.data;
       }
     } catch {}
 
@@ -167,7 +170,7 @@ export const mobileStorageService = {
       if (rawCalendar) {
         const parsed = JSON.parse(rawCalendar);
         const v = validateCalendar(parsed);
-        if (v.isValid && v.data) calendar = v.data;
+        if (v.data) calendar = v.data;
       }
     } catch {}
 
@@ -176,7 +179,7 @@ export const mobileStorageService = {
       if (rawOverrides) {
         const parsed = JSON.parse(rawOverrides);
         const v = validateOverrides(parsed);
-        if (v.isValid && v.data) overrides = v.data;
+        if (v.data) overrides = v.data;
       }
     } catch {}
 

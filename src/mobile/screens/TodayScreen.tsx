@@ -72,6 +72,8 @@ export const TodayScreen: React.FC = () => {
     freePeriods,
     isHoliday,
     holidayTitle,
+    isVacation,
+    vacationTitle,
     isSpecialTimetable,
     specialTimetableNote,
     appliedOverrides,
@@ -233,6 +235,18 @@ export const TodayScreen: React.FC = () => {
               No academic classes scheduled today. Enjoy your day off!
             </Text>
           </View>
+        ) : isVacation ? (
+          <View style={[styles.holidayCard, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
+            <View style={styles.holidayIconWrap}>
+              <PartyPopper size={28} color="#059669" />
+            </View>
+            <Text style={[styles.holidayTitle, { color: '#065F46' }]}>
+              {vacationTitle || 'Vacation Period'}
+            </Text>
+            <Text style={[styles.holidaySub, { color: '#047857' }]}>
+              No academic classes during this break. Enjoy your time off!
+            </Text>
+          </View>
         ) : isSpecialTimetable ? (
           <View style={[styles.alertCard, { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' }]}>
             <AlertCircle size={18} color="#D97706" />
@@ -243,7 +257,7 @@ export const TodayScreen: React.FC = () => {
         ) : null}
 
         {/* Hero Section */}
-        {!isHoliday && (
+        {!isHoliday && !isVacation && (
           <View style={styles.heroSection}>
             {currentClass ? (
               /* HAPPENING NOW */
@@ -462,6 +476,13 @@ export const TodayScreen: React.FC = () => {
               <PartyPopper size={16} color="#059669" />
               <Text style={styles.tomorrowHolidayText}>
                 Holiday: {tomorrowSchedule.holidayTitle || 'Day off'}
+              </Text>
+            </View>
+          ) : tomorrowSchedule.isVacation ? (
+            <View style={styles.tomorrowHoliday}>
+              <PartyPopper size={16} color="#059669" />
+              <Text style={styles.tomorrowHolidayText}>
+                Vacation: {tomorrowSchedule.vacationTitle || 'Term break'}
               </Text>
             </View>
           ) : (

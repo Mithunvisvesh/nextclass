@@ -9,6 +9,19 @@ import {
 } from './timeUtils';
 
 /**
+ * True when a calendar entry is in effect on `date`.
+ * Vacation entries are inclusive date ranges: startDate (falling back to the
+ * legacy single `date` field) through endDate; every day in the range counts.
+ * Malformed ranges (endDate before startDate) degrade to the single start date.
+ */
+export function calendarEntryAppliesToDate(entry: CalendarEntry, date: string): boolean {
+  if (entry.type !== 'vacation') return entry.date === date;
+  const start = entry.startDate || entry.date;
+  const end = entry.endDate && entry.endDate >= start ? entry.endDate : start;
+  return date >= start && date <= end;
+}
+
+/**
  * PURE SCHEDULE ENGINE
  * Core Invariant: The recurring weekly timetable is NEVER mutated.
  * Formula:
@@ -27,10 +40,13 @@ export function getScheduleForDate(
 ): DailySchedule {
   const actualDayOfWeek = getDayOfWeek(date);
   const effectiveTime = currentTime || getCurrentTimeIso();
-  const currentMinutes = parseTimeToMinutes(effectiveTime);
+  const parsedCurrent = parseTimeToMinutes(effectiveTime);
+  // Defensive: an unparseable "now" degrades to start of day instead of
+  // silently marking every class completed via NaN comparisons.
+  const currentMinutes = Number.isFinite(parsedCurrent) ? parsedCurrent : 0;
 
   // 1. Inspect Academic Calendar for this date
-  const calendarEntries = calendar?.entries?.filter(e => e.date === date) || [];
+  const calendarEntries = calendar?.entries?.filter(e => calendarEntryAppliesToDate(e, date)) || [];
   
   const holidayEntry = calendarEntries.find(e => e.type === 'holiday');
   const vacationEntry = calendarEntries.find(e => e.type === 'vacation');
@@ -210,6 +226,11 @@ export function getScheduleForDate(
       }
 
       case 'extra': {
+        // Decision: extra (one-off) classes are student/college additions on
+        // working days. Holidays and vacations suppress the whole schedule,
+        // so extras are suppressed there too; the override stays stored and
+        // simply has no effect on that date.
+        if (isHoliday || isVacation) break;
         if (override.overrideData) {
           const extra = override.overrideData;
           const newClass: ProcessedClass = {
@@ -240,12 +261,26 @@ export function getScheduleForDate(
   }
 
   // 5. Sort chronologically by start time
-  classesForDay.sort((a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime));
+  // Classes with unparseable stored times keep their relative position
+  // (comparator returns 0) instead of being mis-sorted via NaN arithmetic.
+  classesForDay.sort((a, b) => {
+    const am = parseTimeToMinutes(a.startTime);
+    const bm = parseTimeToMinutes(b.startTime);
+    if (!Number.isFinite(am) || !Number.isFinite(bm)) return 0;
+    return am - bm;
+  });
 
-  // 6. Calculate status (completed, happening, upcoming) and progress
+  // 6. Calculate status (completed, happening, upcoming) and progress.
+  // Malformed stored times are treated as unknown: the class stays listed as
+  // 'upcoming' and is never reported as happening via NaN comparisons, nor
+  // interpreted as midnight.
   for (const c of classesForDay) {
     const startM = parseTimeToMinutes(c.startTime);
     const endM = parseTimeToMinutes(c.endTime);
+    if (!Number.isFinite(startM) || !Number.isFinite(endM)) {
+      c.status = 'upcoming';
+      continue;
+    }
 
     if (currentMinutes < startM) {
       c.status = 'upcoming';

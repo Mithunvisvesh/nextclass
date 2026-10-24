@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { getTodayIsoString } from '../../core/timeUtils';
+import { FieldErrors, validateSimulationInput } from '../../core/formValidation';
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -64,6 +65,7 @@ export const SettingsScreen: React.FC = () => {
   // Simulator local form
   const [simDateInput, setSimDateInput] = useState(simulatedDate || getTodayIsoString());
   const [simTimeInput, setSimTimeInput] = useState(simulatedTime || '08:15');
+  const [simErrors, setSimErrors] = useState<FieldErrors>({});
 
   const handleOpenExport = () => {
     const data = exportBackupJson();
@@ -110,7 +112,13 @@ export const SettingsScreen: React.FC = () => {
   };
 
   const handleApplyCustomSimulation = () => {
-    setSimulatedDateTime(simDateInput, simTimeInput);
+    const validation = validateSimulationInput(simDateInput, simTimeInput);
+    if (Object.keys(validation).length > 0) {
+      setSimErrors(validation);
+      return;
+    }
+    setSimErrors({});
+    setSimulatedDateTime(simDateInput.trim(), simTimeInput.trim());
     Alert.alert('Simulation Active', `Simulating ${simDateInput} at ${simTimeInput}. Switch to Today view to test.`, [
       { text: 'Go to Today', onPress: () => setActiveTab('today') },
       { text: 'OK', style: 'cancel' },
@@ -304,10 +312,16 @@ export const SettingsScreen: React.FC = () => {
                 { backgroundColor: colors.surfaceVariant, borderColor: colors.border, color: colors.text },
               ]}
               value={simDateInput}
-              onChangeText={setSimDateInput}
+              onChangeText={v => {
+                setSimDateInput(v);
+                setSimErrors(prev => ({ ...prev, simDate: undefined }));
+              }}
               placeholder="2026-09-17"
               placeholderTextColor={colors.textTertiary}
             />
+            {simErrors.simDate ? (
+              <Text style={[styles.simErrorText, { color: colors.danger }]}>{simErrors.simDate}</Text>
+            ) : null}
           </View>
           <View style={{ flex: 2 }}>
             <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Time (HH:mm)</Text>
@@ -317,10 +331,16 @@ export const SettingsScreen: React.FC = () => {
                 { backgroundColor: colors.surfaceVariant, borderColor: colors.border, color: colors.text },
               ]}
               value={simTimeInput}
-              onChangeText={setSimTimeInput}
+              onChangeText={v => {
+                setSimTimeInput(v);
+                setSimErrors(prev => ({ ...prev, simTime: undefined }));
+              }}
               placeholder="08:15"
               placeholderTextColor={colors.textTertiary}
             />
+            {simErrors.simTime ? (
+              <Text style={[styles.simErrorText, { color: colors.danger }]}>{simErrors.simTime}</Text>
+            ) : null}
           </View>
         </View>
 
@@ -642,6 +662,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     marginBottom: 4,
+  },
+  simErrorText: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 4,
   },
   input: {
     borderWidth: 1,

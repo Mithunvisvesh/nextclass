@@ -14,6 +14,7 @@ import {
 import { DayOfWeek, TimetableClass, ClassType } from '../../../types/timetable';
 import { useTheme } from '../../../theme/theme';
 import { X, Check, Trash2, Clock, MapPin, User, BookOpen } from 'lucide-react-native';
+import { validateClassForm, FieldErrors } from '../../../core/formValidation';
 
 interface ClassModalProps {
   visible: boolean;
@@ -61,6 +62,11 @@ export const ClassModal: React.FC<ClassModalProps> = ({
   const [instructor, setInstructor] = useState('');
   const [type, setType] = useState<ClassType>('lecture');
   const [selectedColor, setSelectedColor] = useState(PRESET_COLORS[0]);
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  const clearError = (key: string) => {
+    setErrors(prev => (prev[key] ? { ...prev, [key]: undefined } : prev));
+  };
 
   useEffect(() => {
     if (initialData) {
@@ -84,11 +90,19 @@ export const ClassModal: React.FC<ClassModalProps> = ({
       setType('lecture');
       setSelectedColor(PRESET_COLORS[0]);
     }
+    setErrors({});
   }, [initialData, defaultDay, visible]);
 
   const handleSave = () => {
-    if (!courseName.trim() || !courseCode.trim() || !room.trim()) {
-      Alert.alert('Required Fields', 'Please fill in Course Name, Course Code, and Room.');
+    const validation = validateClassForm({
+      courseName,
+      courseCode,
+      room,
+      startTime,
+      endTime,
+    });
+    if (Object.keys(validation).length > 0) {
+      setErrors(validation);
       return;
     }
 
@@ -181,8 +195,11 @@ export const ClassModal: React.FC<ClassModalProps> = ({
                   placeholder="e.g. Operating Systems"
                   placeholderTextColor={colors.textTertiary}
                   value={courseName}
-                  onChangeText={setCourseName}
+                  onChangeText={v => { setCourseName(v); clearError('courseName'); }}
                 />
+                {errors.courseName ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.courseName}</Text>
+                ) : null}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Code *</Text>
@@ -191,9 +208,12 @@ export const ClassModal: React.FC<ClassModalProps> = ({
                   placeholder="19CS501"
                   placeholderTextColor={colors.textTertiary}
                   value={courseCode}
-                  onChangeText={setCourseCode}
+                  onChangeText={v => { setCourseCode(v); clearError('courseCode'); }}
                   autoCapitalize="characters"
                 />
+                {errors.courseCode ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.courseCode}</Text>
+                ) : null}
               </View>
             </View>
 
@@ -206,8 +226,11 @@ export const ClassModal: React.FC<ClassModalProps> = ({
                   placeholder="08:10"
                   placeholderTextColor={colors.textTertiary}
                   value={startTime}
-                  onChangeText={setStartTime}
+                  onChangeText={v => { setStartTime(v); clearError('startTime'); }}
                 />
+                {errors.startTime ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.startTime}</Text>
+                ) : null}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>End Time (HH:mm)</Text>
@@ -216,8 +239,11 @@ export const ClassModal: React.FC<ClassModalProps> = ({
                   placeholder="09:00"
                   placeholderTextColor={colors.textTertiary}
                   value={endTime}
-                  onChangeText={setEndTime}
+                  onChangeText={v => { setEndTime(v); clearError('endTime'); }}
                 />
+                {errors.endTime ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.endTime}</Text>
+                ) : null}
               </View>
             </View>
 
@@ -230,8 +256,11 @@ export const ClassModal: React.FC<ClassModalProps> = ({
                   placeholder="C-302 or Lab 3"
                   placeholderTextColor={colors.textTertiary}
                   value={room}
-                  onChangeText={setRoom}
+                  onChangeText={v => { setRoom(v); clearError('room'); }}
                 />
+                {errors.room ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.room}</Text>
+                ) : null}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Instructor</Text>
@@ -370,6 +399,11 @@ const styles = StyleSheet.create({
   },
   formRow: {
     flexDirection: 'row',
+  },
+  errorText: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 4,
   },
   input: {
     borderWidth: 1,

@@ -1,6 +1,7 @@
 import { CalendarEntry, CalendarEntryType } from '../../types/calendar';
 import { DayOfWeek } from '../../types/timetable';
 import { extractPdfText, ExtractedPdf } from './pdfExtractor';
+import { isValidIsoDateString } from '../../core/timeUtils';
 
 export interface ParsedCalendarResult {
   success: boolean;
@@ -131,6 +132,49 @@ export function categorizeEvent(
 }
 
 /**
+ * Extract an inclusive vacation date range from event text, but only when the
+ * text itself provides BOTH endpoints (e.g. "Vacation 24-Dec to 02-Jan",
+ * "24-Dec-2026 – 02-Jan-2027"). End dates are never invented: text without a
+ * second explicit date returns null and stays a single-date entry.
+ */
+export function extractVacationRange(
+  text: string,
+  currentYear: number
+): { startDate: string; endDate: string } | null {
+  const rangeMatch = text.match(
+    /(\d{1,2})-([A-Za-z]{3})(?:-(\d{2,4}))?\s*(?:\s+(?:to|until|through|upto)\s+|\s*[-–—]\s+)(\d{1,2})-([A-Za-z]{3})(?:-(\d{2,4}))?/i
+  );
+  if (!rangeMatch) return null;
+
+  const monthOf = (mon: string): number => parseInt(MONTH_NAMES[mon.toLowerCase()] || '0', 10);
+  const yearOf = (raw: string | undefined, fallback: number): number => {
+    if (!raw) return fallback;
+    const y = parseInt(raw, 10);
+    return y < 100 ? 2000 + y : y;
+  };
+
+  const startMonth = monthOf(rangeMatch[2]);
+  const endMonth = monthOf(rangeMatch[5]);
+  if (!startMonth || !endMonth) return null;
+
+  // Academic years start mid-calendar-year: Jan–May belongs to the next year.
+  const startYear = yearOf(rangeMatch[3], startMonth < 6 ? currentYear + 1 : currentYear);
+  // Without an explicit end year, a wrap to an earlier month (Dec → Jan)
+  // means the break crosses new-year and the end belongs to startYear + 1.
+  const endYear = yearOf(rangeMatch[6], endMonth < startMonth ? startYear + 1 : startYear);
+
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const startDate = `${startYear}-${pad(startMonth)}-${pad(parseInt(rangeMatch[1], 10))}`;
+  const endDate = `${endYear}-${pad(endMonth)}-${pad(parseInt(rangeMatch[4], 10))}`;
+  // Both endpoints must be real calendar dates ("32-Dec", "31-Apr", "00-Jan"
+  // build impossible ISO strings) — reject rather than emit dates that
+  // storage validation would later drop.
+  if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) return null;
+  if (endDate < startDate) return null;
+  return { startDate, endDate };
+}
+
+/**
  * Parse an Academic Calendar PDF into structured CalendarEntry items.
  */
 export function parseAcademicCalendar(
@@ -201,12 +245,18 @@ export function parseAcademicCalendar(
 
       const { type, sourceDay } = categorizeEvent(title, isHMarker);
 
+      // Vacation rows that state both endpoints become inclusive ranges.
+      const vacationRange =
+        type === 'vacation' ? extractVacationRange(title, currentYear) : null;
+
       // Avoid duplicates for same date
       const key = `${isoDate}-${type}-${sourceDay || ''}`;
       if (!processedDates.has(key)) {
         processedDates.add(key);
         entries.push({
           date: isoDate,
+          startDate: vacationRange?.startDate,
+          endDate: vacationRange?.endDate,
           title: title.trim(),
           type,
           timetableSourceDay: sourceDay,

@@ -15,7 +15,8 @@ import { CalendarEntry, CalendarEntryType } from '../../../types/calendar';
 import { DayOfWeek } from '../../../types/timetable';
 import { useTheme } from '../../../theme/theme';
 import { X, Check, Trash2, Calendar, PartyPopper, Sparkles, BookOpen } from 'lucide-react-native';
-import { getTodayIsoString } from '../../../core/timeUtils';
+import { getTodayIsoString, isValidIsoDateString } from '../../../core/timeUtils';
+import { FieldErrors, validateVacationRange } from '../../../core/formValidation';
 
 interface CalendarEventModalProps {
   visible: boolean;
@@ -48,36 +49,58 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
   const { colors } = useTheme();
 
   const [date, setDate] = useState(defaultDate || getTodayIsoString());
+  const [endDate, setEndDate] = useState('');
   const [title, setTitle] = useState('');
   const [type, setType] = useState<CalendarEntryType>('holiday');
   const [timetableSourceDay, setTimetableSourceDay] = useState<DayOfWeek>('Monday');
   const [description, setDescription] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  const clearError = (key: string) => {
+    setErrors(prev => (prev[key] ? { ...prev, [key]: undefined } : prev));
+  };
 
   useEffect(() => {
     if (initialData) {
-      setDate(initialData.date);
+      setDate(initialData.startDate || initialData.date);
+      setEndDate(initialData.endDate || '');
       setTitle(initialData.title);
       setType(initialData.type);
       setTimetableSourceDay(initialData.timetableSourceDay || 'Monday');
       setDescription(initialData.description || '');
     } else {
       setDate(defaultDate || getTodayIsoString());
+      setEndDate('');
       setTitle('');
       setType('holiday');
       setTimetableSourceDay('Monday');
       setDescription('');
     }
+    setErrors({});
   }, [initialData, defaultDate, visible]);
 
   const handleSave = () => {
-    if (!title.trim() || !date.trim()) {
-      Alert.alert('Required Fields', 'Please fill in Title and Date (YYYY-MM-DD).');
+    if (!title.trim()) {
+      Alert.alert('Required Fields', 'Please fill in a Title.');
+      return;
+    }
+
+    // Vacations support an inclusive date range; all other types are single-day.
+    const rangeValidation = type === 'vacation'
+      ? validateVacationRange(date, endDate)
+      : isValidIsoDateString(date)
+        ? {}
+        : { date: 'Use a valid date (YYYY-MM-DD).' };
+    if (Object.keys(rangeValidation).length > 0) {
+      setErrors(rangeValidation);
       return;
     }
 
     onSave({
       id: initialData?.id,
       date: date.trim(),
+      startDate: type === 'vacation' ? date.trim() : undefined,
+      endDate: type === 'vacation' && endDate.trim() ? endDate.trim() : undefined,
       title: title.trim(),
       type,
       timetableSourceDay: type === 'special_timetable' ? timetableSourceDay : undefined,
@@ -118,7 +141,9 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
             />
 
             {/* Target Date */}
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Date (YYYY-MM-DD) *</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              {type === 'vacation' ? 'Start Date (YYYY-MM-DD) *' : 'Date (YYYY-MM-DD) *'}
+            </Text>
             <TextInput
               style={[
                 styles.input,
@@ -127,8 +152,36 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
               placeholder="2026-09-14"
               placeholderTextColor={colors.textTertiary}
               value={date}
-              onChangeText={setDate}
+              onChangeText={v => { setDate(v); clearError('date'); }}
             />
+            {errors.date ? (
+              <Text style={[styles.errorText, { color: colors.danger }]}>{errors.date}</Text>
+            ) : null}
+
+            {/* Vacation end date (optional; inclusive) */}
+            {type === 'vacation' && (
+              <View>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  End Date (YYYY-MM-DD, optional)
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    { backgroundColor: colors.surfaceVariant, borderColor: colors.border, color: colors.text },
+                  ]}
+                  placeholder="2027-01-01"
+                  placeholderTextColor={colors.textTertiary}
+                  value={endDate}
+                  onChangeText={v => { setEndDate(v); clearError('endDate'); }}
+                />
+                {errors.endDate ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.endDate}</Text>
+                ) : null}
+                <Text style={[styles.rangeHint, { color: colors.textTertiary }]}>
+                  Every day from start to end (inclusive) is treated as vacation. Leave empty for a single day.
+                </Text>
+              </View>
+            )}
 
             {/* Event Type selector */}
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Event Type</Text>
@@ -294,6 +347,15 @@ const styles = StyleSheet.create({
   textArea: {
     minHeight: 50,
     textAlignVertical: 'top',
+  },
+  errorText: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  rangeHint: {
+    fontSize: 11,
+    marginTop: 4,
   },
   typesList: {
     flexDirection: 'row',

@@ -22,6 +22,7 @@ import {
   Clock,
   Ban,
   ShieldCheck,
+  ArrowLeftRight,
 } from 'lucide-react-native';
 import { formatDatePretty, formatTime12Hour } from '../../core/timeUtils';
 
@@ -119,6 +120,9 @@ export const ChangesScreen: React.FC = () => {
             const targetClass = ov.targetClassId
               ? timetable.classes.find(c => c.id === ov.targetClassId)
               : undefined;
+            const swapClass = ov.swapWithClassId
+              ? timetable.classes.find(c => c.id === ov.swapWithClassId)
+              : undefined;
 
             let badgeColor = '#2563EB';
             let badgeBg = '#DBEAFE';
@@ -130,6 +134,11 @@ export const ChangesScreen: React.FC = () => {
               badgeBg = '#FEE2E2';
               badgeLabel = 'Cancelled';
               Icon = Ban;
+            } else if (ov.type === 'swap') {
+              badgeColor = '#4F46E5';
+              badgeBg = '#E0E7FF';
+              badgeLabel = 'Swapped';
+              Icon = ArrowLeftRight;
             } else if (ov.type === 'room_change') {
               badgeColor = '#D97706';
               badgeBg = '#FEF3C7';
@@ -203,6 +212,15 @@ export const ChangesScreen: React.FC = () => {
                         {formatTime12Hour(ov.overrideData?.startTime || '')} –{' '}
                         {formatTime12Hour(ov.overrideData?.endTime || '')} • Room{' '}
                         {ov.overrideData?.room}
+                      </Text>
+                    </View>
+                  ) : ov.type === 'swap' && targetClass && swapClass ? (
+                    <View>
+                      <Text style={[styles.mainDescription, { color: colors.text }]}>
+                        {targetClass.courseName} ({targetClass.courseCode}) ⇄ {swapClass.courseName} ({swapClass.courseCode})
+                      </Text>
+                      <Text style={[styles.subDescription, { color: '#4F46E5' }]}>
+                        Time slots exchanged: {targetClass.startTime}–{targetClass.endTime} ⇄ {swapClass.startTime}–{swapClass.endTime}
                       </Text>
                     </View>
                   ) : targetClass ? (

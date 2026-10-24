@@ -46,14 +46,42 @@ export function formatDateShort(dateStr: string): string {
   });
 }
 
+const STRICT_HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
 /**
- * Converts "09:30" or "9:30" to minutes since midnight (570)
+ * Strict 24-hour HH:mm validation ("00:00" through "23:59").
+ * Rejects malformed values like "9am", "9:0", "24:00", "12:60" instead of coercing them.
+ */
+export function isValidTimeString(timeStr: string): boolean {
+  if (typeof timeStr !== 'string') return false;
+  return STRICT_HHMM_REGEX.test(timeStr.trim());
+}
+
+const STRICT_ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Strict YYYY-MM-DD validation, including real calendar dates
+ * (rejects "2026-02-30", "2026-13-01", "2026-9-4").
+ */
+export function isValidIsoDateString(dateStr: string): boolean {
+  if (typeof dateStr !== 'string') return false;
+  const clean = dateStr.trim();
+  if (!STRICT_ISO_DATE_REGEX.test(clean)) return false;
+  const [y, m, d] = clean.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+/**
+ * Converts a strictly valid "HH:mm" (00:00–23:59) to minutes since midnight.
+ * Returns NaN for anything else — callers must treat non-finite results as
+ * "unknown time" rather than midnight; garbage is never silently coerced.
  */
 export function parseTimeToMinutes(timeStr: string): number {
-  if (!timeStr) return 0;
+  if (!isValidTimeString(timeStr)) return NaN;
   const parts = timeStr.trim().split(':');
-  const h = parseInt(parts[0], 10) || 0;
-  const m = parseInt(parts[1], 10) || 0;
+  const h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
   return h * 60 + m;
 }
 

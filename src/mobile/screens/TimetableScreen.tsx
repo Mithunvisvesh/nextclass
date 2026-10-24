@@ -199,10 +199,14 @@ export const TimetableScreen: React.FC = () => {
           dayClasses.map((item) => {
             const startM = parseTimeToMinutes(item.startTime);
             const endM = parseTimeToMinutes(item.endTime);
-            const dur = endM - startM;
-            const hours = Math.floor(dur / 60);
-            const mins = dur % 60;
-            const durationStr = hours > 0 ? `${hours}h ${mins > 0 ? `${mins}m` : ''}` : `${mins}m`;
+            const dur = Number.isFinite(startM) && Number.isFinite(endM) ? endM - startM : NaN;
+            const durationStr = Number.isFinite(dur)
+              ? (() => {
+                  const hours = Math.floor(dur / 60);
+                  const mins = dur % 60;
+                  return hours > 0 ? `${hours}h ${mins > 0 ? `${mins}m` : ''}` : `${mins}m`;
+                })()
+              : '—';
             const isLab = item.type === 'lab';
 
             return (

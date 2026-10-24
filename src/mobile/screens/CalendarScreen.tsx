@@ -32,6 +32,7 @@ import {
   parseTimeToMinutes,
   getTodayIsoString,
 } from '../../core/timeUtils';
+import { calendarEntryAppliesToDate } from '../../core/scheduleEngine';
 import { pickAndParseCalendar } from '../../services/pdf/fileImportService';
 import { CalendarReviewModal } from '../components/modals/CalendarReviewModal';
 import { ParsedCalendarResult } from '../../services/pdf/calendarParser';
@@ -134,8 +135,8 @@ export const CalendarScreen: React.FC = () => {
     })),
   ].sort((a, b) => a.sortKey - b.sortKey);
 
-  // Calendar entries for selected date
-  const selectedDateEvents = calendar.entries.filter(e => e.date === selectedDate);
+  // Calendar entries in effect on the selected date (vacation ranges included)
+  const selectedDateEvents = calendar.entries.filter(e => calendarEntryAppliesToDate(e, selectedDate));
 
   const handleImportCalendar = async () => {
     setIsParsing(true);
@@ -220,9 +221,9 @@ export const CalendarScreen: React.FC = () => {
           const isSelected = iso === selectedDate;
           const isToday = iso === getTodayIsoString();
 
-          const calEntry = calendar.entries.find(e => e.date === iso);
+          const calEntry = calendar.entries.find(e => calendarEntryAppliesToDate(e, iso));
           const hasOverride = overrides.some(o => o.date === iso);
-          const isHoliday = calEntry?.type === 'holiday';
+          const isHoliday = calEntry?.type === 'holiday' || calEntry?.type === 'vacation';
           const isSpecial = calEntry?.type === 'special_timetable';
 
           return (
@@ -342,7 +343,9 @@ export const CalendarScreen: React.FC = () => {
                   <Text style={[styles.eventTypeSubtitle, { color: colors.textSecondary }]}>
                     {evt.type === 'special_timetable'
                       ? `Special Order: Runs ${evt.timetableSourceDay || 'Altered'} Schedule`
-                      : evt.type.toUpperCase()}
+                      : evt.type === 'vacation' && evt.endDate && evt.endDate !== evt.date
+                        ? `Vacation: ${evt.startDate || evt.date} to ${evt.endDate}`
+                        : evt.type.toUpperCase()}
                   </Text>
                 </View>
 
@@ -371,6 +374,18 @@ export const CalendarScreen: React.FC = () => {
               </Text>
             </View>
           </View>
+        ) : scheduleForSelected.isVacation ? (
+          <View style={[styles.holidayBox, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
+            <PartyPopper size={24} color="#059669" />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.holidayBoxTitle, { color: '#065F46' }]}>
+                {scheduleForSelected.vacationTitle || 'Vacation Period'}
+              </Text>
+              <Text style={[styles.holidayBoxSub, { color: '#047857' }]}>
+                No academic classes during this break.
+              </Text>
+            </View>
+          </View>
         ) : scheduleForSelected.isSpecialTimetable ? (
           <View style={[styles.specialBox, { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' }]}>
             <Sparkles size={18} color="#D97706" />
@@ -381,7 +396,7 @@ export const CalendarScreen: React.FC = () => {
         ) : null}
 
         {/* Classes on Selected Date */}
-        {!scheduleForSelected.isHoliday && (
+        {!scheduleForSelected.isHoliday && !scheduleForSelected.isVacation && (
           <View style={styles.timelineList}>
             {timelineItems.length > 0 ? (
               timelineItems.map((item, idx) =>

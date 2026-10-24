@@ -3,7 +3,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { extractPdfText, parseCMap, unescapePdfString } from '../services/pdf/pdfExtractor';
 import { parseTimetable, normalizeTime } from '../services/pdf/timetableParser';
-import { parseAcademicCalendar, parseDateToIso, categorizeEvent } from '../services/pdf/calendarParser';
+import {
+  parseAcademicCalendar,
+  parseDateToIso,
+  categorizeEvent,
+  extractVacationRange,
+} from '../services/pdf/calendarParser';
 
 describe('PDF Parsers & Domain Extraction', () => {
   const timetablePdfPath = path.resolve(process.cwd(), 'docs/reference/Timetable_Sem5_CSE_C.pdf');
@@ -113,6 +118,78 @@ describe('PDF Parsers & Domain Extraction', () => {
       });
       expect(res.success).toBe(false);
       expect(res.entries).toHaveLength(0);
+    });
+
+    it('A10: extracts vacation ranges only when the text provides both endpoints', () => {
+      // "to" phrasing
+      expect(extractVacationRange('Winter Vacation 24-Dec to 02-Jan', 2026)).toEqual({
+        startDate: '2026-12-24',
+        endDate: '2027-01-02',
+      });
+      // En-dash phrasing
+      expect(extractVacationRange('Break 24-Dec – 31-Dec', 2026)).toEqual({
+        startDate: '2026-12-24',
+        endDate: '2026-12-31',
+      });
+      // Explicit years win
+      expect(extractVacationRange('Vacation 24-Dec-2026 to 02-Jan-2027', 2020)).toEqual({
+        startDate: '2026-12-24',
+        endDate: '2027-01-02',
+      });
+      // Same-year range in the first half of a calendar year
+      expect(extractVacationRange('Vacation 05-Jan to 20-Jan', 2026)).toEqual({
+        startDate: '2027-01-05',
+        endDate: '2027-01-20',
+      });
+
+      // No second endpoint → no invented end date
+      expect(extractVacationRange('Commencement of vacation for Higher Semesters', 2026)).toBeNull();
+      expect(extractVacationRange('Vacation upto 02-Jan', 2026)).toBeNull();
+      expect(extractVacationRange('Vacation', 2026)).toBeNull();
+    });
+
+    it('A11: turns vacation rows with explicit ranges into multi-day entries', () => {
+      const res = parseAcademicCalendar({
+        lines: ['24-Dec', 'Winter Vacation 24-Dec to 02-Jan', 'H'],
+        text: '24-Dec Winter Vacation 24-Dec to 02-Jan',
+        pageCount: 1,
+        rawStreamsCount: 1,
+      });
+      expect(res.success).toBe(true);
+      expect(res.entries).toHaveLength(1);
+      expect(res.entries[0].type).toBe('vacation');
+      expect(res.entries[0].startDate).toBe('2026-12-24');
+      expect(res.entries[0].endDate).toBe('2027-01-02');
+    });
+
+    it('A12: keeps vacation rows without range evidence as single-date entries', () => {
+      const res = parseAcademicCalendar({
+        lines: ['31-Dec', 'Commencement of vacation for Higher Semesters'],
+        text: '31-Dec Commencement of vacation for Higher Semesters',
+        pageCount: 1,
+        rawStreamsCount: 1,
+      });
+      expect(res.entries).toHaveLength(1);
+      expect(res.entries[0].type).toBe('vacation');
+      expect(res.entries[0].startDate).toBeUndefined();
+      expect(res.entries[0].endDate).toBeUndefined();
+    });
+
+    it('A13: rejects impossible calendar dates in vacation ranges', () => {
+      // Impossible days of month / nonexistent dates build invalid ISO strings
+      expect(extractVacationRange('Vacation 32-Dec to 05-Jan', 2026)).toBeNull();
+      expect(extractVacationRange('Break 31-Apr to 02-May', 2026)).toBeNull();
+      expect(extractVacationRange('Break 00-Jan to 05-Jan', 2026)).toBeNull();
+
+      // Valid cross-year ranges still resolve through the new guard
+      expect(extractVacationRange('Break 29-Dec to 03-Jan', 2026)).toEqual({
+        startDate: '2026-12-29',
+        endDate: '2027-01-03',
+      });
+      expect(extractVacationRange('Vacation 24-Dec to 02-Jan', 2026)).toEqual({
+        startDate: '2026-12-24',
+        endDate: '2027-01-02',
+      });
     });
   });
 
@@ -347,6 +424,20 @@ describe('PDF Parsers & Domain Extraction', () => {
         const res = parseAcademicCalendar(base64);
         expect(res.success).toBe(true);
         expect(res.entries.length).toBeGreaterThan(30);
+      });
+
+      it('B2.8: keeps the reference PDF vacation row single-date (source provides no end date)', () => {
+        const buf = fs.readFileSync(calendarPdfPath);
+        const res = parseAcademicCalendar(buf);
+        const vacations = res.entries.filter(e => e.type === 'vacation');
+        expect(vacations.length).toBeGreaterThan(0);
+        // The reference calendar only says "Commencement of vacation..." —
+        // end dates must never be invented.
+        for (const v of vacations) {
+          expect(v.endDate).toBeUndefined();
+          expect(v.startDate).toBeUndefined();
+          expect(v.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        }
       });
     });
   });

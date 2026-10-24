@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -16,7 +15,12 @@ import { DayOfWeek, TimetableClass } from '../../../types/timetable';
 import { useMobileSchedule } from '../../../context/MobileScheduleContext';
 import { useTheme } from '../../../theme/theme';
 import { X, Check, Trash2, Calendar, Sparkles } from 'lucide-react-native';
-import { getTodayIsoString } from '../../../core/timeUtils';
+import { getTodayIsoString, isValidIsoDateString } from '../../../core/timeUtils';
+import {
+  FieldErrors,
+  validateOverrideTimes,
+  validateSwapSelection,
+} from '../../../core/formValidation';
 
 interface ChangeModalProps {
   visible: boolean;
@@ -29,6 +33,7 @@ interface ChangeModalProps {
 
 const OVERRIDE_TYPES: { type: OverrideType; label: string; desc: string }[] = [
   { type: 'cancel', label: 'Cancel Class', desc: 'Cancel a specific period' },
+  { type: 'swap', label: 'Swap Two Classes', desc: 'Exchange time slots' },
   { type: 'room_change', label: 'Room Change', desc: 'Relocate to a different hall' },
   { type: 'time_change', label: 'Time Change', desc: 'Reschedule period hours' },
   { type: 'extra', label: 'Extra Class', desc: 'Add a one-time class' },
@@ -51,6 +56,7 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
   const [date, setDate] = useState(defaultDate || getTodayIsoString());
   const [type, setType] = useState<OverrideType>('room_change');
   const [targetClassId, setTargetClassId] = useState<string>('');
+  const [swapWithClassId, setSwapWithClassId] = useState<string>('');
   const [newRoom, setNewRoom] = useState('');
   const [newStartTime, setNewStartTime] = useState('08:10');
   const [newEndTime, setNewEndTime] = useState('09:00');
@@ -60,6 +66,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
   const [extraInstructor, setExtraInstructor] = useState('');
   const [sourceDay, setSourceDay] = useState<DayOfWeek>('Monday');
   const [notes, setNotes] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  const clearError = (key: string) => {
+    setErrors(prev => (prev[key] ? { ...prev, [key]: undefined } : prev));
+  };
 
   // Classes occurring on this date's baseline to choose from for cancel/room/time
   const scheduledClasses = getSchedule(date).classes;
@@ -69,6 +80,7 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
       setDate(initialData.date);
       setType(initialData.type);
       setTargetClassId(initialData.targetClassId || '');
+      setSwapWithClassId(initialData.swapWithClassId || '');
       setNotes(initialData.notes || '');
       if (initialData.timetableSourceDay) {
         setSourceDay(initialData.timetableSourceDay);
@@ -79,11 +91,18 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
         if (initialData.overrideData.endTime) setNewEndTime(initialData.overrideData.endTime);
         if (initialData.overrideData.courseName) setExtraCourseName(initialData.overrideData.courseName);
         if (initialData.overrideData.courseCode) setExtraCourseCode(initialData.overrideData.courseCode);
+        if (initialData.overrideData.room) setExtraRoom(initialData.overrideData.room);
+        if (initialData.overrideData.faculty || initialData.overrideData.instructor) {
+          setExtraInstructor(
+            (initialData.overrideData.instructor || initialData.overrideData.faculty) as string
+          );
+        }
       }
     } else {
       setDate(defaultDate || getTodayIsoString());
       setType('room_change');
       setTargetClassId(scheduledClasses.length > 0 ? scheduledClasses[0].id : '');
+      setSwapWithClassId('');
       setNewRoom('');
       setNewStartTime('08:10');
       setNewEndTime('09:00');
@@ -94,42 +113,48 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
       setSourceDay('Monday');
       setNotes('');
     }
+    setErrors({});
   }, [initialData, defaultDate, visible]);
 
   const handleSave = () => {
-    if (!date.trim()) {
-      Alert.alert('Required Field', 'Please enter a target date (YYYY-MM-DD).');
-      return;
+    const validation: FieldErrors = {};
+    if (!isValidIsoDateString(date)) {
+      validation.date = 'Use a valid date (YYYY-MM-DD).';
     }
 
     let overrideData: Partial<TimetableClass> | undefined;
 
     if (type === 'room_change') {
       if (!targetClassId) {
-        Alert.alert('Required', 'Please select a target class to relocate.');
-        return;
+        validation.targetClassId = 'Select a target class to relocate.';
       }
       if (!newRoom.trim()) {
-        Alert.alert('Required', 'Please specify the new room.');
-        return;
+        validation.newRoom = 'Specify the new room.';
       }
       overrideData = { room: newRoom.trim() };
     } else if (type === 'time_change') {
       if (!targetClassId) {
-        Alert.alert('Required', 'Please select a target class to reschedule.');
-        return;
+        validation.targetClassId = 'Select a target class to reschedule.';
       }
+      Object.assign(validation, validateOverrideTimes(newStartTime, newEndTime));
       overrideData = { startTime: newStartTime.trim(), endTime: newEndTime.trim() };
     } else if (type === 'cancel') {
       if (!targetClassId) {
-        Alert.alert('Required', 'Please select a target class to cancel.');
-        return;
+        validation.targetClassId = 'Select a target class to cancel.';
       }
+    } else if (type === 'swap') {
+      Object.assign(validation, validateSwapSelection(targetClassId, swapWithClassId));
     } else if (type === 'extra') {
-      if (!extraCourseName.trim() || !extraCourseCode.trim() || !extraRoom.trim()) {
-        Alert.alert('Required', 'Please fill Course Name, Code, and Room for extra class.');
-        return;
+      if (!extraCourseName.trim()) {
+        validation.extraCourseName = 'Course name is required.';
       }
+      if (!extraCourseCode.trim()) {
+        validation.extraCourseCode = 'Course code is required.';
+      }
+      if (!extraRoom.trim()) {
+        validation.extraRoom = 'Room is required.';
+      }
+      Object.assign(validation, validateOverrideTimes(newStartTime, newEndTime));
       overrideData = {
         courseName: extraCourseName.trim(),
         courseCode: extraCourseCode.trim().toUpperCase(),
@@ -142,11 +167,17 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
       };
     }
 
+    if (Object.keys(validation).length > 0) {
+      setErrors(validation);
+      return;
+    }
+
     onSave({
       id: initialData?.id,
       date: date.trim(),
       type,
       targetClassId: type !== 'extra' && type !== 'source_day' ? targetClassId : undefined,
+      swapWithClassId: type === 'swap' ? swapWithClassId : undefined,
       timetableSourceDay: type === 'source_day' ? sourceDay : undefined,
       overrideData,
       notes: notes.trim() || undefined,
@@ -184,8 +215,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
               placeholder="2026-09-17"
               placeholderTextColor={colors.textTertiary}
               value={date}
-              onChangeText={setDate}
+              onChangeText={v => { setDate(v); clearError('date'); }}
             />
+            {errors.date ? (
+              <Text style={[styles.errorText, { color: colors.danger }]}>{errors.date}</Text>
+            ) : null}
 
             {/* Type selector */}
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Change Type</Text>
@@ -222,40 +256,87 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
               ))}
             </View>
 
-            {/* Target Class Selection (for cancel, room_change, time_change) */}
-            {(type === 'cancel' || type === 'room_change' || type === 'time_change') && (
+            {/* Target Class Selection (for cancel, swap, room_change, time_change) */}
+            {(type === 'cancel' || type === 'swap' || type === 'room_change' || type === 'time_change') && (
               <View style={styles.sectionWrap}>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                  Select Class to Modify
+                  {type === 'swap' ? 'First Class of Swap' : 'Select Class to Modify'}
                 </Text>
                 {scheduledClasses.length > 0 ? (
-                  scheduledClasses.map(cls => (
-                    <TouchableOpacity
-                      key={cls.id}
-                      style={[
-                        styles.classSelectItem,
-                        targetClassId === cls.id
-                          ? [styles.classSelected, { borderColor: colors.primary, backgroundColor: colors.surfaceVariant }]
-                          : { borderColor: colors.border },
-                      ]}
-                      onPress={() => setTargetClassId(cls.id)}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.classSelectName, { color: colors.text }]}>
-                          {cls.courseName}
-                        </Text>
-                        <Text style={[styles.classSelectTime, { color: colors.textSecondary }]}>
-                          {cls.courseCode} • {cls.startTime} - {cls.endTime} • {cls.room}
-                        </Text>
-                      </View>
-                      {targetClassId === cls.id && <Check size={18} color={colors.primary} />}
-                    </TouchableOpacity>
-                  ))
+                  scheduledClasses
+                    .filter(cls => cls.id !== swapWithClassId)
+                    .map(cls => (
+                      <TouchableOpacity
+                        key={cls.id}
+                        style={[
+                          styles.classSelectItem,
+                          targetClassId === cls.id
+                            ? [styles.classSelected, { borderColor: colors.primary, backgroundColor: colors.surfaceVariant }]
+                            : { borderColor: colors.border },
+                        ]}
+                        onPress={() => { setTargetClassId(cls.id); clearError('targetClassId'); }}
+                      >
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.classSelectName, { color: colors.text }]}>
+                            {cls.courseName}
+                          </Text>
+                          <Text style={[styles.classSelectTime, { color: colors.textSecondary }]}>
+                            {cls.courseCode} • {cls.startTime} - {cls.endTime} • {cls.room}
+                          </Text>
+                        </View>
+                        {targetClassId === cls.id && <Check size={18} color={colors.primary} />}
+                      </TouchableOpacity>
+                    ))
                 ) : (
                   <Text style={[styles.warningText, { color: '#DC2626' }]}>
                     No baseline classes found on {date}. If this date has no classes, you can add an Extra Class instead.
                   </Text>
                 )}
+                {errors.targetClassId ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.targetClassId}</Text>
+                ) : null}
+              </View>
+            )}
+
+            {/* Swap partner selection */}
+            {type === 'swap' && (
+              <View style={styles.sectionWrap}>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  Swap With (takes the first class's slot)
+                </Text>
+                {scheduledClasses.length > 1 ? (
+                  scheduledClasses
+                    .filter(cls => cls.id !== targetClassId)
+                    .map(cls => (
+                      <TouchableOpacity
+                        key={cls.id}
+                        style={[
+                          styles.classSelectItem,
+                          swapWithClassId === cls.id
+                            ? [styles.classSelected, { borderColor: colors.primary, backgroundColor: colors.surfaceVariant }]
+                            : { borderColor: colors.border },
+                        ]}
+                        onPress={() => { setSwapWithClassId(cls.id); clearError('swapWithClassId'); }}
+                      >
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.classSelectName, { color: colors.text }]}>
+                            {cls.courseName}
+                          </Text>
+                          <Text style={[styles.classSelectTime, { color: colors.textSecondary }]}>
+                            {cls.courseCode} • {cls.startTime} - {cls.endTime} • {cls.room}
+                          </Text>
+                        </View>
+                        {swapWithClassId === cls.id && <Check size={18} color={colors.primary} />}
+                      </TouchableOpacity>
+                    ))
+                ) : (
+                  <Text style={[styles.warningText, { color: colors.textSecondary }]}>
+                    A swap needs at least two classes on this date.
+                  </Text>
+                )}
+                {errors.swapWithClassId ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.swapWithClassId}</Text>
+                ) : null}
               </View>
             )}
 
@@ -273,8 +354,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                   placeholder="e.g. Auditorium or Lab 2"
                   placeholderTextColor={colors.textTertiary}
                   value={newRoom}
-                  onChangeText={setNewRoom}
+                  onChangeText={v => { setNewRoom(v); clearError('newRoom'); }}
                 />
+                {errors.newRoom ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>{errors.newRoom}</Text>
+                ) : null}
               </View>
             )}
 
@@ -291,8 +375,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                     placeholder="08:10"
                     placeholderTextColor={colors.textTertiary}
                     value={newStartTime}
-                    onChangeText={setNewStartTime}
+                    onChangeText={v => { setNewStartTime(v); clearError('startTime'); }}
                   />
+                  {errors.startTime ? (
+                    <Text style={[styles.errorText, { color: colors.danger }]}>{errors.startTime}</Text>
+                  ) : null}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>New End</Text>
@@ -304,8 +391,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                     placeholder="09:00"
                     placeholderTextColor={colors.textTertiary}
                     value={newEndTime}
-                    onChangeText={setNewEndTime}
+                    onChangeText={v => { setNewEndTime(v); clearError('endTime'); }}
                   />
+                  {errors.endTime ? (
+                    <Text style={[styles.errorText, { color: colors.danger }]}>{errors.endTime}</Text>
+                  ) : null}
                 </View>
               </View>
             )}
@@ -321,8 +411,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                       placeholder="e.g. Remedial Math"
                       placeholderTextColor={colors.textTertiary}
                       value={extraCourseName}
-                      onChangeText={setExtraCourseName}
+                      onChangeText={v => { setExtraCourseName(v); clearError('extraCourseName'); }}
                     />
+                    {errors.extraCourseName ? (
+                      <Text style={[styles.errorText, { color: colors.danger }]}>{errors.extraCourseName}</Text>
+                    ) : null}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Code *</Text>
@@ -331,8 +424,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                       placeholder="CS599"
                       placeholderTextColor={colors.textTertiary}
                       value={extraCourseCode}
-                      onChangeText={setExtraCourseCode}
+                      onChangeText={v => { setExtraCourseCode(v); clearError('extraCourseCode'); }}
                     />
+                    {errors.extraCourseCode ? (
+                      <Text style={[styles.errorText, { color: colors.danger }]}>{errors.extraCourseCode}</Text>
+                    ) : null}
                   </View>
                 </View>
 
@@ -344,8 +440,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                       placeholder="16:00"
                       placeholderTextColor={colors.textTertiary}
                       value={newStartTime}
-                      onChangeText={setNewStartTime}
+                      onChangeText={v => { setNewStartTime(v); clearError('startTime'); }}
                     />
+                    {errors.startTime ? (
+                      <Text style={[styles.errorText, { color: colors.danger }]}>{errors.startTime}</Text>
+                    ) : null}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>End Time</Text>
@@ -354,8 +453,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                       placeholder="17:00"
                       placeholderTextColor={colors.textTertiary}
                       value={newEndTime}
-                      onChangeText={setNewEndTime}
+                      onChangeText={v => { setNewEndTime(v); clearError('endTime'); }}
                     />
+                    {errors.endTime ? (
+                      <Text style={[styles.errorText, { color: colors.danger }]}>{errors.endTime}</Text>
+                    ) : null}
                   </View>
                 </View>
 
@@ -367,8 +469,11 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                       placeholder="C-302"
                       placeholderTextColor={colors.textTertiary}
                       value={extraRoom}
-                      onChangeText={setExtraRoom}
+                      onChangeText={v => { setExtraRoom(v); clearError('extraRoom'); }}
                     />
+                    {errors.extraRoom ? (
+                      <Text style={[styles.errorText, { color: colors.danger }]}>{errors.extraRoom}</Text>
+                    ) : null}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Instructor</Text>
@@ -511,6 +616,11 @@ const styles = StyleSheet.create({
   textArea: {
     minHeight: 60,
     textAlignVertical: 'top',
+  },
+  errorText: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 4,
   },
   typesList: {
     flexDirection: 'row',

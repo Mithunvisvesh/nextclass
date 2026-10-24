@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { getScheduleForDate } from '../core/scheduleEngine';
+import { getScheduleForDate, calendarEntryAppliesToDate } from '../core/scheduleEngine';
 import { DEMO_TIMETABLE } from '../data/demoTimetable';
 import { DEMO_CALENDAR, DEMO_OVERRIDES } from '../data/demoCalendar';
 import { WeeklyTimetable } from '../types/timetable';
-import { AcademicCalendar } from '../types/calendar';
+import { AcademicCalendar, CalendarEntry } from '../types/calendar';
 import { DateOverride } from '../types/override';
 
 describe('Schedule Engine — getScheduleForDate (Corrected Timetable Fixtures)', () => {
@@ -384,11 +384,258 @@ describe('Schedule Engine — getScheduleForDate (Corrected Timetable Fixtures)'
   });
 
   // Test 24: Tuesday afternoon lab slot (ML Lab 10:50 - 13:05)
-  it('24. accurately computes midday lab slot (Tuesday ML Lab is 10:50 - 13:05)', () => {
+  it('24. accurately computes midday lab slot (Tuesday ML Lab 10:50 - 13:05)', () => {
     const schedule = getScheduleForDate('2026-09-29', DEMO_TIMETABLE, DEMO_CALENDAR, [], '07:30');
     const mlLab = schedule.classes.find(c => c.id === 'tue-2');
     expect(mlLab).toBeDefined();
     expect(mlLab?.startTime).toBe('10:50');
     expect(mlLab?.endTime).toBe('13:05');
+  });
+
+  // Test 25: Vacation range suppresses classes on first, middle, and last dates
+  it('25. treats every date within an inclusive vacation range as a vacation day', () => {
+    const calendarWithRange: AcademicCalendar = {
+      id: 'range-cal',
+      name: 'Calendar',
+      entries: [
+        {
+          id: 'vac-range',
+          date: '2026-12-24',
+          startDate: '2026-12-24', // Thursday
+          endDate: '2026-12-31',  // Thursday
+          title: 'Winter Vacation',
+          type: 'vacation'
+        }
+      ]
+    };
+
+    // First date of the range
+    const first = getScheduleForDate('2026-12-24', DEMO_TIMETABLE, calendarWithRange, [], '09:00');
+    expect(first.isVacation).toBe(true);
+    expect(first.classes.length).toBe(0);
+
+    // Middle date (Monday 2026-12-28 — a weekday that normally has classes)
+    const middle = getScheduleForDate('2026-12-28', DEMO_TIMETABLE, calendarWithRange, [], '09:00');
+    expect(middle.isVacation).toBe(true);
+    expect(middle.classes.length).toBe(0);
+
+    // Final date of the range
+    const last = getScheduleForDate('2026-12-31', DEMO_TIMETABLE, calendarWithRange, [], '09:00');
+    expect(last.isVacation).toBe(true);
+    expect(last.classes.length).toBe(0);
+
+    // Recurring baseline must be untouched after computing vacation days
+    expect(DEMO_TIMETABLE.classes.find(c => c.id === 'mon-1')?.startTime).toBe('08:10');
+  });
+
+  // Test 26: Normal classes resume immediately after the vacation range
+  it('26. resumes normal weekday classes the day after the vacation ends', () => {
+    const calendarWithRange: AcademicCalendar = {
+      id: 'range-cal',
+      name: 'Calendar',
+      entries: [
+        {
+          id: 'vac-range',
+          date: '2026-12-24',
+          startDate: '2026-12-24',
+          endDate: '2026-12-31',
+          title: 'Winter Vacation',
+          type: 'vacation'
+        }
+      ]
+    };
+
+    // 2027-01-01 is the Friday right after the range ends on 2026-12-31
+    const after = getScheduleForDate('2027-01-01', DEMO_TIMETABLE, calendarWithRange, [], '07:30');
+    expect(after.isVacation).toBe(false);
+    expect(after.isHoliday).toBe(false);
+    expect(after.actualDayOfWeek).toBe('Friday');
+    expect(after.classes.length).toBeGreaterThan(0);
+
+    // Day just before the range starts is also unaffected (Wednesday)
+    const before = getScheduleForDate('2026-12-23', DEMO_TIMETABLE, calendarWithRange, [], '07:30');
+    expect(before.isVacation).toBe(false);
+    expect(before.classes.length).toBeGreaterThan(0);
+  });
+
+  // Test 27: Legacy single-date entries still work exactly as before
+  it('27. keeps legacy single-date holiday and vacation behavior unchanged', () => {
+    const legacyCal: AcademicCalendar = {
+      id: 'legacy-cal',
+      name: 'Calendar',
+      entries: [
+        { id: 'h-1', date: '2026-09-14', title: 'Ganesh Chaturthi', type: 'holiday' },
+        { id: 'v-1', date: '2026-12-28', title: 'Single Day Break', type: 'vacation' }
+      ]
+    };
+
+    const holiday = getScheduleForDate('2026-09-14', DEMO_TIMETABLE, legacyCal, [], '09:00');
+    expect(holiday.isHoliday).toBe(true);
+    expect(holiday.classes.length).toBe(0);
+
+    const vacation = getScheduleForDate('2026-12-28', DEMO_TIMETABLE, legacyCal, [], '09:00');
+    expect(vacation.isVacation).toBe(true);
+    expect(vacation.classes.length).toBe(0);
+
+    // A single-date vacation applies ONLY to its own date
+    const nextDay = getScheduleForDate('2026-12-29', DEMO_TIMETABLE, legacyCal, [], '07:30');
+    expect(nextDay.isVacation).toBe(false);
+  });
+
+  // Test 28: calendarEntryAppliesToDate (shared range predicate)
+  it('28. calendarEntryAppliesToDate matches ranges, legacy dates, and degrades malformed ranges safely', () => {
+    const range: CalendarEntry = {
+      id: 'e1', date: '2026-12-24', startDate: '2026-12-24', endDate: '2027-01-02',
+      title: 'Break', type: 'vacation'
+    };
+    expect(calendarEntryAppliesToDate(range, '2026-12-24')).toBe(true);
+    expect(calendarEntryAppliesToDate(range, '2026-12-28')).toBe(true);
+    expect(calendarEntryAppliesToDate(range, '2027-01-02')).toBe(true);
+    expect(calendarEntryAppliesToDate(range, '2027-01-03')).toBe(false);
+    expect(calendarEntryAppliesToDate(range, '2026-12-23')).toBe(false);
+
+    // Legacy single-date vacation
+    const legacy: CalendarEntry = { id: 'e2', date: '2026-12-28', title: 'Day', type: 'vacation' };
+    expect(calendarEntryAppliesToDate(legacy, '2026-12-28')).toBe(true);
+    expect(calendarEntryAppliesToDate(legacy, '2026-12-29')).toBe(false);
+
+    // Malformed range (end before start) degrades to the single start date
+    const malformed: CalendarEntry = {
+      id: 'e3', date: '2026-12-28', startDate: '2026-12-28', endDate: '2026-12-20',
+      title: 'Broken', type: 'vacation'
+    };
+    expect(calendarEntryAppliesToDate(malformed, '2026-12-28')).toBe(true);
+    expect(calendarEntryAppliesToDate(malformed, '2026-12-21')).toBe(false);
+
+    // Non-vacation types always use exact date matching
+    const holiday: CalendarEntry = { id: 'e4', date: '2026-09-14', title: 'H', type: 'holiday' };
+    expect(calendarEntryAppliesToDate(holiday, '2026-09-14')).toBe(true);
+    expect(calendarEntryAppliesToDate(holiday, '2026-09-15')).toBe(false);
+  });
+
+  // Test 29: Extra classes are suppressed on holidays and vacations
+  it('29. suppresses extra class overrides on holiday and vacation dates', () => {
+    const extraOverride: DateOverride[] = [
+      {
+        id: 'ovr-extra-hol',
+        date: '2026-09-14', // Ganesh Chaturthi holiday in DEMO_CALENDAR
+        type: 'extra',
+        overrideData: {
+          courseCode: 'CS599',
+          courseName: 'Holiday Session',
+          startTime: '10:00',
+          endTime: '11:00',
+          room: 'C402'
+        },
+        createdAt: '2026-09-13T10:00:00Z'
+      }
+    ];
+    const onHoliday = getScheduleForDate('2026-09-14', DEMO_TIMETABLE, DEMO_CALENDAR, extraOverride, '09:00');
+    expect(onHoliday.isHoliday).toBe(true);
+    expect(onHoliday.classes.length).toBe(0); // extra suppressed on holiday
+
+    const vacationOverride: DateOverride[] = [
+      {
+        id: 'ovr-extra-vac',
+        date: '2026-12-28',
+        type: 'extra',
+        overrideData: {
+          courseCode: 'CS599',
+          courseName: 'Break Session',
+          startTime: '10:00',
+          endTime: '11:00',
+          room: 'C402'
+        },
+        createdAt: '2026-12-20T10:00:00Z'
+      }
+    ];
+    const rangeCal: AcademicCalendar = {
+      id: 'range-cal',
+      name: 'Calendar',
+      entries: [
+        { id: 'vac-range', date: '2026-12-24', startDate: '2026-12-24', endDate: '2026-12-31', title: 'Winter Vacation', type: 'vacation' }
+      ]
+    };
+    const onVacation = getScheduleForDate('2026-12-28', DEMO_TIMETABLE, rangeCal, vacationOverride, '09:00');
+    expect(onVacation.isVacation).toBe(true);
+    expect(onVacation.classes.length).toBe(0); // extra suppressed mid-range
+
+    // The same extra override on a normal working day still appears (Test 8 parity)
+    const normalDayOverride: DateOverride[] = [
+      {
+        id: 'ovr-extra-norm',
+        date: '2026-09-28',
+        type: 'extra',
+        overrideData: {
+          courseCode: 'CS599',
+          courseName: 'Extra Session',
+          startTime: '16:30',
+          endTime: '17:30',
+          room: 'C402'
+        },
+        createdAt: '2026-09-20T10:00:00Z'
+      }
+    ];
+    const normal = getScheduleForDate('2026-09-28', DEMO_TIMETABLE, DEMO_CALENDAR, normalDayOverride, '07:30');
+    expect(normal.classes.some(c => c.courseCode === 'CS599')).toBe(true);
+  });
+
+  // Test 30: Engine defends against malformed stored times (no midnight interpretation)
+  it('30. does not crash or misinterpret classes with malformed stored times', () => {
+    const corruptedTimetable: WeeklyTimetable = {
+      id: 'corrupt',
+      name: 'Corrupt',
+      academicTerm: 'S5',
+      classes: [
+        { id: 'mon-bad', courseCode: 'BAD1', courseName: 'Garbage Time', faculty: 'F', dayOfWeek: 'Monday', startTime: '9am', endTime: '10:00', room: 'C402', type: 'lecture' },
+        { id: 'mon-ok', courseCode: 'OK1', courseName: 'Fine Class', faculty: 'F', dayOfWeek: 'Monday', startTime: '08:10', endTime: '09:00', room: 'C402', type: 'lecture' },
+      ]
+    };
+
+    expect(() =>
+      getScheduleForDate('2026-09-28', corruptedTimetable, DEMO_CALENDAR, [], '08:35')
+    ).not.toThrow();
+
+    const schedule = getScheduleForDate('2026-09-28', corruptedTimetable, DEMO_CALENDAR, [], '08:35');
+    // Both classes are listed (no silent data loss)...
+    expect(schedule.classes.length).toBe(2);
+    // ...the valid class computes normally...
+    const ok = schedule.classes.find(c => c.id === 'mon-ok');
+    expect(ok?.status).toBe('happening');
+    // ...and the garbage-time class is never reported as happening (it was
+    // previously coerced to midnight, making it "completed" by 00:01).
+    const bad = schedule.classes.find(c => c.id === 'mon-bad');
+    expect(bad?.status).not.toBe('happening');
+    expect(schedule.currentClass?.id).not.toBe('mon-bad');
+  });
+
+  // Test 31: Swap override renders a correct exchanged schedule from the mobile flow
+  it('31. applies swap overrides created by the mobile ChangeModal payload shape', () => {
+    // Exactly the payload mobile ChangeModal now emits for a swap
+    const mobileSwap: DateOverride[] = [
+      {
+        id: 'ovr-mobile-swap',
+        date: '2026-09-28',
+        type: 'swap',
+        targetClassId: 'mon-2',
+        swapWithClassId: 'mon-3',
+        notes: 'Faculty swap',
+        createdAt: '2026-09-27T10:00:00Z'
+      }
+    ];
+
+    const schedule = getScheduleForDate('2026-09-28', DEMO_TIMETABLE, DEMO_CALENDAR, mobileSwap, '07:30');
+    const a = schedule.classes.find(c => c.id === 'mon-2');
+    const b = schedule.classes.find(c => c.id === 'mon-3');
+    expect(a?.isOverride).toBe(true);
+    expect(b?.isOverride).toBe(true);
+    // mon-2 originally 09:00-09:50, mon-3 originally 09:50-10:40 → exchanged
+    expect(a?.startTime).toBe('09:50');
+    expect(a?.endTime).toBe('10:40');
+    expect(b?.startTime).toBe('09:00');
+    expect(b?.endTime).toBe('09:50');
+    // Baseline invariant: next Monday is untouched
+    const nextWeek = getScheduleForDate('2026-10-05', DEMO_TIMETABLE, DEMO_CALENDAR, mobileSwap, '07:30');
+    expect(nextWeek.classes.find(c => c.id === 'mon-2')?.startTime).toBe('09:00');
   });
 });

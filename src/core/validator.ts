@@ -1,6 +1,7 @@
 import { WeeklyTimetable, TimetableClass, DayOfWeek, ClassType } from '../types/timetable';
 import { AcademicCalendar, CalendarEntry, CalendarEntryType } from '../types/calendar';
 import { DateOverride, OverrideType } from '../types/override';
+import { isValidIsoDateString, isValidTimeString, parseTimeToMinutes } from './timeUtils';
 
 const VALID_DAYS: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const VALID_TYPES: ClassType[] = ['lecture', 'lab', 'tutorial', 'activity', 'counselling', 'other'];
@@ -44,6 +45,18 @@ export function validateTimetable(data: any): ValidationResult<WeeklyTimetable> 
     }
     if (!item.endTime || typeof item.endTime !== 'string') {
       errors.push(`Class #${idx} (${item.courseName}): Missing endTime`);
+      return;
+    }
+    if (!isValidTimeString(item.startTime)) {
+      errors.push(`Class #${idx} (${item.courseName}): Invalid startTime "${item.startTime}" (expected 24-hour HH:mm)`);
+      return;
+    }
+    if (!isValidTimeString(item.endTime)) {
+      errors.push(`Class #${idx} (${item.courseName}): Invalid endTime "${item.endTime}" (expected 24-hour HH:mm)`);
+      return;
+    }
+    if (parseTimeToMinutes(item.endTime) <= parseTimeToMinutes(item.startTime)) {
+      errors.push(`Class #${idx} (${item.courseName}): endTime must be later than startTime`);
       return;
     }
 
@@ -100,9 +113,30 @@ export function validateCalendar(data: any): ValidationResult<AcademicCalendar> 
       return;
     }
 
+    // Optional inclusive vacation range fields
+    if (item.startDate !== undefined) {
+      if (typeof item.startDate !== 'string' || !isValidIsoDateString(item.startDate)) {
+        errors.push(`Calendar Entry #${idx}: Invalid startDate format (expected YYYY-MM-DD)`);
+        return;
+      }
+    }
+    if (item.endDate !== undefined) {
+      if (typeof item.endDate !== 'string' || !isValidIsoDateString(item.endDate)) {
+        errors.push(`Calendar Entry #${idx}: Invalid endDate format (expected YYYY-MM-DD)`);
+        return;
+      }
+      const start = item.startDate || item.date;
+      if (item.endDate < start) {
+        errors.push(`Calendar Entry #${idx}: endDate cannot be before the start date`);
+        return;
+      }
+    }
+
     validEntries.push({
       id: String(item.id),
       date: String(item.date),
+      startDate: item.startDate ? String(item.startDate) : undefined,
+      endDate: item.endDate ? String(item.endDate) : undefined,
       title: String(item.title),
       type: (VALID_CAL_TYPES.includes(item.type) ? item.type : 'other') as CalendarEntryType,
       description: item.description ? String(item.description) : undefined,
@@ -142,6 +176,36 @@ export function validateOverrides(data: any): ValidationResult<DateOverride[]> {
     if (!VALID_OVR_TYPES.includes(item.type)) {
       errors.push(`Override #${idx}: Invalid override type "${item.type}"`);
       return;
+    }
+    if (item.type === 'swap') {
+      if (!item.targetClassId || !item.swapWithClassId) {
+        errors.push(`Override #${idx}: swap requires both targetClassId and swapWithClassId`);
+        return;
+      }
+      if (item.targetClassId === item.swapWithClassId) {
+        errors.push(`Override #${idx}: swap target and swapWith must be different classes`);
+        return;
+      }
+    }
+    const od = item.overrideData;
+    if (od && typeof od === 'object') {
+      const hasStart = typeof od.startTime === 'string' && od.startTime !== '';
+      const hasEnd = typeof od.endTime === 'string' && od.endTime !== '';
+      if (hasStart && !isValidTimeString(od.startTime as string)) {
+        errors.push(`Override #${idx}: Invalid overrideData.startTime (expected 24-hour HH:mm)`);
+        return;
+      }
+      if (hasEnd && !isValidTimeString(od.endTime as string)) {
+        errors.push(`Override #${idx}: Invalid overrideData.endTime (expected 24-hour HH:mm)`);
+        return;
+      }
+      if (
+        hasStart && hasEnd &&
+        parseTimeToMinutes(od.endTime as string) <= parseTimeToMinutes(od.startTime as string)
+      ) {
+        errors.push(`Override #${idx}: overrideData.endTime must be later than startTime`);
+        return;
+      }
     }
 
     validOverrides.push({
