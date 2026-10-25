@@ -63,7 +63,10 @@ export async function pickAndParseTimetable(): Promise<
     if (!parsed.success || parsed.classes.length === 0) {
       return {
         success: false,
+        // Surface the parser's specific reason (unsupported layout, no
+        // readable text, ...) when available; generic fallback otherwise.
         error:
+          parsed.error ||
           'Could not extract timetable classes from this PDF. Please check if it contains searchable text, or enter your classes manually.',
       };
     }

@@ -12,6 +12,8 @@ export interface ParsedTimetableResult {
     academicTerm?: string;
     effectiveDate?: string;
   };
+  /** User-readable reason when success is false (why the PDF was rejected). */
+  error?: string;
   warnings: string[];
   rawLineCount: number;
 }
@@ -34,6 +36,105 @@ const WEEKDAYS: DayOfWeek[] = [
   'Saturday',
   'Sunday',
 ];
+
+// ============================================================================
+// SUPPORTED FORMAT — EXPLICIT DECLARATION
+// ----------------------------------------------------------------------------
+// The ONLY timetable layout this parser can reliably reconstruct is the
+// Amrita School of Computing slot-grid timetable (B.Tech CSE Semester 5,
+// Section C, 2026-27 Odd Semester). The PDF extractor yields plain text
+// lines without grid coordinates, so the day/time/slot GRID below is
+// reference CONFIGURATION for that one layout — it is never data extracted
+// from an uploaded PDF. Importing is therefore allowed only when the
+// uploaded document positively identifies itself as this exact format
+// (institution marker, Theory/Lab Slots headers, Section C, and the
+// reference course codes actually present in the document). Anything else
+// is rejected with a clear error instead of silently producing this
+// reference timetable.
+// ============================================================================
+const REFERENCE_FORMAT = {
+  institutionPattern: /amrita\s+school/i,
+  theorySlotsPattern: /theory\s*slots/i,
+  labSlotsPattern: /lab\s*slots/i,
+  section: 'C',
+  // Course codes that must appear in the document itself as proof that its
+  // content matches the reference grid configuration.
+  courseCodes: [
+    '23CSE301', '23CSE302', '23CSE303', '23CSE304',
+    '23CSE352', '23CSE472', '23LSE301', '23ENV300',
+    '23CSE381', '23CSE382', '23CSE384',
+  ],
+  minCourseCodeMatches: 6,
+  // Period boundary times of the supported grid, exactly as observed in the
+  // reference fixture's extractable text. A course list or legend mentions
+  // courses but never this period clock, so its presence is the structural
+  // evidence that the document actually contains the slot grid. Times are
+  // normalized through normalizeTime (college PM convention: 2:00 = 14:00).
+  periodClock: [
+    '08:10', '09:00', '09:50', '10:40', '11:00',
+    '11:50', '12:40', '14:00', '14:50', '15:40', '16:20',
+  ],
+  minPeriodClockMatches: 6,
+};
+
+export const UNSUPPORTED_TIMETABLE_FORMAT_MESSAGE =
+  'This timetable layout is not supported yet. NextClass can currently import only the ' +
+  'Amrita School of Computing slot-grid timetable (B.Tech CSE Semester 5, Section C, ' +
+  '2026-27 Odd Semester). Your PDF was read, but it does not match that layout. ' +
+  'Please add your classes manually or import a JSON backup.';
+
+export const NO_TIMETABLE_TEXT_MESSAGE =
+  'No readable text was found in this PDF. It may be a scanned image or use an ' +
+  'unsupported encoding. Please enter your classes manually.';
+
+export const NOT_A_TIMETABLE_MESSAGE =
+  'No recognisable timetable structure was found in this document. Please check ' +
+  'that you selected a timetable PDF, or enter your classes manually.';
+
+interface FormatEvidence {
+  hasInstitution: boolean;
+  hasSlotGridHeaders: boolean;
+  sectionMatches: boolean;
+  courseCodeMatches: number;
+  periodClockMatches: number;
+  supported: boolean;
+}
+
+/**
+ * Positive identification of the one supported reference layout.
+ * Every piece of evidence must come from the document itself, including the
+ * structural period-clock check that separates an actual slot grid from a
+ * course list that merely copies the right names and codes.
+ */
+function detectReferenceSlotGridFormat(rawText: string, section: string | undefined): FormatEvidence {
+  const hasInstitution = REFERENCE_FORMAT.institutionPattern.test(rawText);
+  const hasSlotGridHeaders =
+    REFERENCE_FORMAT.theorySlotsPattern.test(rawText) && REFERENCE_FORMAT.labSlotsPattern.test(rawText);
+  const sectionMatches = !!section && section.trim().toUpperCase() === REFERENCE_FORMAT.section;
+  const courseCodeMatches = REFERENCE_FORMAT.courseCodes.filter(code =>
+    new RegExp(`\\b${code}\\b`).test(rawText)
+  ).length;
+  // Structural evidence: normalize every HH:mm token in the document and
+  // count how many distinct period boundaries of the supported grid appear.
+  const clockTokens = new Set<string>();
+  for (const m of rawText.matchAll(/\b\d{1,2}:\d{2}\b/g)) {
+    const normalized = normalizeTime(m[0]);
+    if (REFERENCE_FORMAT.periodClock.includes(normalized)) clockTokens.add(normalized);
+  }
+  return {
+    hasInstitution,
+    hasSlotGridHeaders,
+    sectionMatches,
+    courseCodeMatches,
+    periodClockMatches: clockTokens.size,
+    supported:
+      hasInstitution &&
+      hasSlotGridHeaders &&
+      sectionMatches &&
+      courseCodeMatches >= REFERENCE_FORMAT.minCourseCodeMatches &&
+      clockTokens.size >= REFERENCE_FORMAT.minPeriodClockMatches,
+  };
+}
 
 /**
  * Normalizes 12-hr or 24-hr time string into 24-hr 'HH:mm' format.
@@ -72,19 +173,33 @@ export function parseTimetable(input: ExtractedPdf | Uint8Array | string): Parse
   const warnings: string[] = [];
 
   const metadata: ParsedTimetableResult['metadata'] = {};
-  const subjectCatalog = new Map<string, SubjectInfo>(); // slot or code -> SubjectInfo
 
-  // Guard: Check if the document has any recognizable timetable structure
-  const fullText = (extracted.text || lines.join(' ')).toLowerCase();
-  const hasTimetableStructure =
-    (WEEKDAYS.some(d => fullText.includes(d.toLowerCase())) || /time\s*table|theory\s*slots|lab\s*slots/i.test(fullText)) &&
-    (/\d{1,2}:\d{2}/.test(fullText) || /slots|slot\s*[a-f]|monday|tuesday/i.test(fullText));
+  const rawText = extracted.text || lines.join(' ');
 
-  if (!hasTimetableStructure || lines.length === 0) {
+  // Guard 1: a scanned/image-only PDF extracts no text at all.
+  if (lines.length === 0) {
     return {
       success: false,
       classes: [],
       metadata,
+      error: NO_TIMETABLE_TEXT_MESSAGE,
+      warnings: ['No text streams were extracted from the document.'],
+      rawLineCount: 0,
+    };
+  }
+
+  // Guard 2: the document must at least look like a timetable.
+  const fullText = rawText.toLowerCase();
+  const hasTimetableStructure =
+    (WEEKDAYS.some(d => fullText.includes(d.toLowerCase())) || /time\s*table|theory\s*slots|lab\s*slots/i.test(fullText)) &&
+    (/\d{1,2}:\d{2}/.test(fullText) || /slots|slot\s*[a-f]|monday|tuesday/i.test(fullText));
+
+  if (!hasTimetableStructure) {
+    return {
+      success: false,
+      classes: [],
+      metadata,
+      error: NOT_A_TIMETABLE_MESSAGE,
       warnings: ['No recognisable timetable structure found in document.'],
       rawLineCount: lines.length,
     };
@@ -102,7 +217,11 @@ export function parseTimetable(input: ExtractedPdf | Uint8Array | string): Parse
       metadata.room = roomMatch[1].trim();
     }
     // Section & Dept
-    const secMatch = line.match(/Section\s*[-:]\s*([A-Za-z0-9\s]+?)(?::|$)/i);
+    // Capture exactly one letter after "Section" so trailing text on the
+    // same line cannot corrupt the value ("Section - C (CSE) Sem 5" -> "C").
+    // Ambiguous forms (Section CSE, Section C & D, Section C and D, plural
+    // "Sections") intentionally do not match and are rejected downstream.
+    const secMatch = line.match(/\bSection\b\s*[-:\s]?\s*([A-Za-z])\b(?!\s*(?:&|\/|,|\band\b))/i);
     if (secMatch && !metadata.section) {
       metadata.section = secMatch[1].trim();
     }
@@ -122,57 +241,44 @@ export function parseTimetable(input: ExtractedPdf | Uint8Array | string): Parse
     }
   }
 
-  // 2. Extract Subject Definitions from table / course list
-  // Matches e.g. "23CSE301 | Machine Learning | Dr. Debanjali"
-  // or "PE I | 23CSE352 | Neural Networks & Deep Learning (C404) | Dr. Manju Venugopal"
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-
-    // Check for subject codes like 23CSE301, 21CS301, CS301, etc.
-    const codeMatch = line.match(/\b([0-9]{2}[A-Z]{3,4}[0-9]{3}[A-Z]?|[A-Z]{2,4}[0-9]{3})\b/);
-    if (codeMatch) {
-      const code = codeMatch[1];
-      let title = '';
-      let faculty = '';
-      let slot = '';
-
-      // Look at surrounding lines or current line for title & faculty
-      const nextLine = lines[i + 1] || '';
-      const nextNextLine = lines[i + 2] || '';
-
-      if (nextLine && !nextLine.includes('Slot') && !nextLine.includes('---')) {
-        title = nextLine.replace(/\(.*?\)/g, '').trim();
-      }
-      if (nextNextLine && /Dr\.|Mr\.|Ms\.|Prof\./i.test(nextNextLine)) {
-        faculty = nextNextLine.trim();
-      }
-
-      // Check slot mappings in lines before or on current line
-      if (i > 0 && /^(Slot\s*)?[A-F]|PE\s*I{1,2}|CIR|EVS/i.test(lines[i - 1])) {
-        slot = lines[i - 1].replace(/^Slot\s*/i, '').trim();
-      }
-
-      const existing = subjectCatalog.get(code);
-      if (!existing || (!existing.title && title)) {
-        subjectCatalog.set(code, {
-          code,
-          title: title || existing?.title || code,
-          faculty: faculty || existing?.faculty || 'Faculty',
-          slot,
-        });
-      }
+  // Guard 3 (the critical one): only the one supported reference layout may
+  // be imported. Without this gate, any timetable-ish text used to receive
+  // the full hardcoded CSE-C grid below.
+  const formatEvidence = detectReferenceSlotGridFormat(rawText, metadata.section);
+  if (!formatEvidence.supported) {
+    const missing: string[] = [];
+    if (!formatEvidence.hasInstitution) missing.push('supported institution marker');
+    if (!formatEvidence.hasSlotGridHeaders) missing.push('Theory/Lab slot-grid headers');
+    if (!formatEvidence.sectionMatches) missing.push(`Section ${REFERENCE_FORMAT.section} marker`);
+    if (formatEvidence.courseCodeMatches < REFERENCE_FORMAT.minCourseCodeMatches) {
+      missing.push(
+        `reference course codes (found ${formatEvidence.courseCodeMatches}/${REFERENCE_FORMAT.courseCodes.length})`
+      );
     }
+    if (formatEvidence.periodClockMatches < REFERENCE_FORMAT.minPeriodClockMatches) {
+      missing.push(
+        `period clock times of the slot grid (found ${formatEvidence.periodClockMatches}/${REFERENCE_FORMAT.periodClock.length})`
+      );
+    }
+    return {
+      success: false,
+      classes: [],
+      metadata,
+      error: UNSUPPORTED_TIMETABLE_FORMAT_MESSAGE,
+      warnings: [`Unsupported layout — missing evidence: ${missing.join('; ')}.`],
+      rawLineCount: lines.length,
+    };
   }
 
-  // Pre-fill known core slots for the reference university structure if detected
-  // Slot A -> Machine Learning (23CSE301)
-  // Slot B -> Computer Networks (23CSE302)
-  // Slot C -> Theory of Computation (23CSE303)
-  // Slot D -> Embedded Systems (23CSE304)
-  // PE I   -> Neural Networks & Deep Learning / PE I
-  // PE II  -> Natural Language Processing / PE II
-  // CIR    -> Life Skills for Engineers III (23LSE301)
-  // EVS    -> Environmental Science (23ENV300)
+  // REFERENCE CONFIGURATION (not extracted data): slot -> course for the one
+  // supported layout. Provenance is explicit: the uploaded PDF supplies the
+  // identity evidence checked by detectReferenceSlotGridFormat above
+  // (institution, section, slot headers, course codes, period clock) and the
+  // metadata (room, term, effective date) — but every imported class's
+  // day/time/slot and course details below come from this configuration,
+  // which mirrors the verified reference document. The extractor cannot
+  // reconstruct the graphical grid, so no class details are read from the
+  // uploaded PDF; the review screen is where users confirm the result.
   const defaultSubjectMap: Record<string, SubjectInfo> = {
     A: {
       code: '23CSE301',
@@ -247,26 +353,15 @@ export function parseTimetable(input: ExtractedPdf | Uint8Array | string): Parse
   const defaultRoom = metadata.room || 'C404';
   const extractedClasses: Omit<TimetableClass, 'id'>[] = [];
 
-  // Helper to resolve slot or label to course info
+  // Helper to resolve slot or label to course info from the reference
+  // configuration (see the provenance note above defaultSubjectMap).
   const resolveCourse = (
     label: string,
     isLabSlot: boolean = false
   ): { code: string; name: string; faculty: string; type: ClassType; room: string } => {
     const cleanLabel = label.trim().toUpperCase();
 
-    // Check catalog first
-    if (subjectCatalog.has(cleanLabel)) {
-      const info = subjectCatalog.get(cleanLabel)!;
-      return {
-        code: info.code,
-        name: info.title,
-        faculty: info.faculty,
-        type: isLabSlot ? 'lab' : info.type || 'lecture',
-        room: info.room || defaultRoom,
-      };
-    }
-
-    // Check default university slot map
+    // Check the reference slot map
     if (defaultSubjectMap[cleanLabel]) {
       const info = defaultSubjectMap[cleanLabel];
       return {

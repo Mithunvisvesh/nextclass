@@ -191,6 +191,170 @@ describe('PDF Parsers & Domain Extraction', () => {
         endDate: '2027-01-02',
       });
     });
+
+    // ---------------------------------------------------------------------
+    // Timetable format gating (Phase 2): parser-level synthetic text
+    // fixtures. These verify parser LOGIC on ExtractedPdf input; physical
+    // PDF extraction is covered by the real-PDF Group B tests below.
+    // ---------------------------------------------------------------------
+    it('A14: rejects a timetable-like document from an unsupported university without falling back to the reference grid', () => {
+      const res = parseTimetable({
+        lines: [
+          'Springfield Institute of Technology',
+          'Section - B',
+          'Monday Tuesday Wednesday Thursday Friday',
+          'CS101 Intro to Programming 08:00 - 08:50 Room 101',
+          'MA201 Linear Algebra 09:00 - 09:50 Room 214',
+          'PH105 Physics Lab 10:00 - 11:50 Lab 3',
+        ],
+        text: 'Springfield Institute of Technology Section - B Monday Tuesday CS101 08:00 - 08:50 MA201 09:00 - 09:50',
+        pageCount: 1,
+        rawStreamsCount: 1,
+      });
+      expect(res.success).toBe(false);
+      expect(res.classes).toHaveLength(0);
+      expect(res.error).toContain('not supported');
+      // The hardcoded reference timetable must never leak into results
+      expect(res.classes.some(c => c.courseCode.startsWith('23CSE'))).toBe(false);
+    });
+
+    it('A15: rejects a same-university timetable for a different section', () => {
+      const res = parseTimetable({
+        lines: [
+          'Amrita School of Computing, Bengaluru',
+          'Time Table for B.Tech CSE Semester 5 Section - A',
+          'Theory Slots Lab Slots',
+          '23CSE301 Machine Learning Dr. Debanjali',
+          '23CSE302 Computer Networks Dr. Shinu M.R.',
+          '23CSE303 Theory of Computation',
+          '23CSE304 Embedded Systems',
+          '23CSE352 Neural Networks',
+          '23CSE472 Natural Language Processing',
+          '23LSE301 Life Skills',
+          'Monday 08:10 - 09:00',
+        ],
+        text: 'Amrita School of Computing Theory Slots Lab Slots Section - A 23CSE301 23CSE302 23CSE303 23CSE304 23CSE352 23CSE472 23LSE301 Monday 08:10 - 09:00',
+        pageCount: 1,
+        rawStreamsCount: 1,
+      });
+      // Content looks Amrita-like, but it is Section A, not the supported
+      // Section C reference layout — must be rejected, not imported as C.
+      expect(res.success).toBe(false);
+      expect(res.classes).toHaveLength(0);
+      expect(res.error).toContain('not supported');
+      expect(res.warnings.join(' ')).toContain('Section C marker');
+    });
+
+    it('A16: rejects Amrita markers when the reference course codes are absent from the document', () => {
+      const res = parseTimetable({
+        lines: [
+          'Amrita School of Computing, Bengaluru',
+          'Time Table for Semester 5 Section - C',
+          'Theory Slots Lab Slots',
+          'CS500 Unknown Course',
+          'EV999 Another Course',
+          'Monday 08:10 - 09:00 Tuesday 09:00 - 09:50',
+        ],
+        text: 'Amrita School of Computing Theory Slots Lab Slots Section - C CS500 EV999 Monday 08:10 - 09:00',
+        pageCount: 1,
+        rawStreamsCount: 1,
+      });
+      // Section C + slot headers, but the document does not contain the
+      // reference courses — configuration cannot be verified against it.
+      expect(res.success).toBe(false);
+      expect(res.classes).toHaveLength(0);
+      expect(res.error).toContain('not supported');
+      expect(res.warnings.join(' ')).toContain('reference course codes');
+    });
+
+    it('A17: rejects a text-free extraction (scanned/image-only PDF shape) with a clear reason', () => {
+      const res = parseTimetable({
+        lines: [],
+        text: '',
+        pageCount: 2,
+        rawStreamsCount: 3,
+      });
+      expect(res.success).toBe(false);
+      expect(res.classes).toHaveLength(0);
+      expect(res.error).toContain('No readable text');
+    });
+
+    it('A18: rejects a codes-only list (bibliography/footer) even with eight reference codes', () => {
+      const res = parseTimetable({
+        lines: [
+          'References and prerequisites, Monday office hours:',
+          '23CSE301, 23CSE302, 23CSE303, 23CSE304, 23CSE352, 23CSE472, 23LSE301, 23ENV300',
+        ],
+        text: 'References 23CSE301 23CSE302 23CSE303 23CSE304 23CSE352 23CSE472 23LSE301 23ENV300 Monday',
+        pageCount: 1,
+        rawStreamsCount: 1,
+      });
+      expect(res.success).toBe(false);
+      expect(res.classes).toHaveLength(0);
+      expect(res.error).toContain('not supported');
+      expect(res.classes.some(c => c.courseCode.startsWith('23CSE'))).toBe(false);
+    });
+
+    it('A19: rejects a marker-complete course legend that contains no actual slot grid', () => {
+      // Demonstrated false positive from the adversarial review: all four
+      // marker types present (institution, slot headers, Section C, codes)
+      // but zero period-clock times — a course catalog page, not a timetable.
+      const res = parseTimetable({
+        lines: [
+          'Amrita School of Computing, Bengaluru',
+          'Course Catalog for B.Tech CSE Semester 5 Section - C',
+          'Refer to Theory Slots and Lab Slots sections of the timetable.',
+          '23CSE301 Machine Learning',
+          '23CSE302 Computer Networks',
+          '23CSE303 Theory of Computation',
+          '23CSE304 Embedded Systems',
+          '23CSE352 Neural Networks',
+          '23CSE472 Natural Language Processing',
+          'Monday',
+        ],
+        text: 'Amrita School of Computing Section - C Theory Slots Lab Slots 23CSE301 23CSE302 23CSE303 23CSE304 23CSE352 23CSE472 Monday',
+        pageCount: 1,
+        rawStreamsCount: 1,
+      });
+      expect(res.success).toBe(false);
+      expect(res.classes).toHaveLength(0);
+      expect(res.error).toContain('not supported');
+      expect(res.warnings.join(' ')).toContain('period clock');
+      expect(res.classes.some(c => c.courseCode.startsWith('23CSE'))).toBe(false);
+    });
+
+    it('A20: accepts unambiguous Section C phrasings and rejects ambiguous or wrong sections', () => {
+      const buildDoc = (sectionLine: string) => ({
+        lines: [
+          'Amrita School of Computing, Bengaluru',
+          sectionLine,
+          'Theory Slots Lab Slots',
+          '23CSE301 23CSE302 23CSE303 23CSE304 23CSE352 23CSE472 23LSE301',
+          'Timetable periods 8:10 9:00 9:50 10:40 11:00 11:50 2:00 2:50',
+        ],
+        text: `Amrita School of Computing ${sectionLine} Theory Slots Lab Slots 23CSE301 23CSE302 23CSE303 23CSE304 23CSE352 23CSE472 23LSE301 8:10 9:00 9:50 10:40 11:00 11:50 2:00 2:50`,
+        pageCount: 1,
+        rawStreamsCount: 1,
+      });
+
+      // Unambiguous Section C forms are accepted
+      for (const ok of ['SECTION C', 'Section - C', 'Section: C', 'Section C (CSE) Semester 5', 'Section - C Theory Slots apply']) {
+        const res = parseTimetable(buildDoc(ok));
+        expect(res.success, `"${ok}" should be accepted`).toBe(true);
+        expect(res.classes.length, `"${ok}" classes`).toBeGreaterThan(0);
+      }
+
+      // Ambiguous or wrong sections are rejected, not guessed
+      for (const bad of ['Section CSE', 'Section C & D', 'Section C and D', 'Sections C and D', 'Section - A']) {
+        const res = parseTimetable(buildDoc(bad));
+        expect(res.success, `"${bad}" should be rejected`).toBe(false);
+        expect(res.classes, `"${bad}" classes`).toHaveLength(0);
+        expect(res.error).toContain('not supported');
+        if (bad !== 'Section - A') {
+          expect(res.warnings.join(' '), `"${bad}" warning`).toContain('Section C marker');
+        }
+      }
+    });
   });
 
   // =========================================================================
@@ -342,6 +506,25 @@ describe('PDF Parsers & Domain Extraction', () => {
         expect(res.success).toBe(true);
         expect(res.classes.length).toBeGreaterThan(20);
         expect(res.metadata.room).toBe('C404');
+      });
+
+      it('B1.10: rejects the real Academic Calendar PDF when imported as a timetable (no silent reference-grid fallback)', () => {
+        // The calendar PDF contains "Monday Timetable for all" rows, which
+        // used to satisfy the loose structure guard — pre-Phase-2 this
+        // returned success:true with the full 33-class CSE-C reference grid.
+        const res = parseTimetable(fs.readFileSync(calendarPdfPath));
+        expect(res.success).toBe(false);
+        expect(res.classes).toHaveLength(0);
+        expect(res.error).toContain('not supported');
+        expect(res.classes.some(c => c.courseCode.startsWith('23CSE'))).toBe(false);
+      });
+
+      it('B1.11: positive control — the real reference Timetable PDF still imports with no error', () => {
+        const res = parseTimetable(fs.readFileSync(timetablePdfPath));
+        expect(res.success).toBe(true);
+        expect(res.error).toBeUndefined();
+        expect(res.classes.length).toBeGreaterThanOrEqual(30);
+        expect(res.metadata.section).toBe('C');
       });
     });
 
