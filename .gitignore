@@ -27,3 +27,7 @@ dist-ssr
 scratch/
 *.tmp
 .expo/
+
+# Android builds (published as GitHub release assets, not committed)
+*.apk
+*.aab
