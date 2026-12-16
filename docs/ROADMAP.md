@@ -1,0 +1,173 @@
+# NextClass roadmap
+
+How the app works:
+
+1. The student uploads two things once: the **academic calendar** (PDF) and their **weekly timetable** (PDF). Together they set the default for every day.
+2. When a change comes in (a class cancelled or moved, a holiday declared, a day following another day's timetable, an extra class), the student records it as soon as they hear. The app applies it to that date, and the base uploads stay untouched.
+3. Changes arrive as a typed message or a circular (usually a PDF).
+
+The order of work: **make what exists solid first (Phase 1), then let students record changes from text and circulars (Phase 2), then the new features: internal marks, attendance and a home-screen widget (Phase 3).**
+
+---
+
+## Phase 1: Polish what exists (no new features)
+
+Goal: every current screen and import works correctly in both themes, on a real phone, and with PDFs other than the two reference files.
+
+| # | Item | What's wrong today | Done when |
+|---|------|--------------------|-----------|
+| 1.1 | Dark mode everywhere | About 150 colours are fixed to light-mode values across 16 files. The largest are the Changes screen (23), the calendar import review (20), Today (20), Settings (17), the class form (15), Calendar (12), the timetable import review (11) and Timetable (10). The holiday banners were fixed in Dec 2026; the rest still show light boxes on the dark background. | Every screen and modal is checked in light and dark. No colour hex values are left in `src/mobile` except in `theme.ts`. |
+| 1.2 | Theme button | Tapping it cycles light → dark → system. The "system" step shows no change when the phone is already dark, so the tap looks broken. | The current mode is visible (icon or label), or "system" moves to Settings and the button toggles only light and dark. |
+| 1.3 | Import accuracy beyond one sample | Both parsers were tuned and tested on one calendar and one timetable (`docs/reference`). Other departments, semesters or years may lay their tables out differently. | Each parser is tested on at least 3–5 more real PDFs, each with a golden test like `calendarGolden.test.ts`. |
+| 1.4 | Small screens | On a 390px-wide phone, the Calendar screen's date heading wraps onto three lines beside the Import / Add / Simulate buttons. | Calendar, Today, Tomorrow and the modals have no awkward wrapping at 360–390px widths. |
+| 1.5 | Real Android check | The APK hasn't been checked on a real phone: file picker, storage after the app restarts, back button, keyboard over forms, text size. | One full pass on a real phone (onboarding → both imports → record changes → restart). Issues fixed. |
+| 1.6 | Old desktop view | `src/components/*` is a separate older UI ("Desktop View" toggle in `App.tsx`) with its own copy of forms like the change modal. Every fix has to be made twice or it drifts. | Decision: remove it, or make it share the mobile screens. |
+| 1.7 | APK size | 63.7 MB. | Size reduced (for example per-CPU builds) if that's easy without upgrading Expo SDK 52. |
+| 1.8 | Docs | The README doesn't describe the current app, landing page or release process. | README updated. |
+
+Suggested order: 1.1 + 1.2 (one theme pass) → 1.4 → 1.6 decision → 1.5 on a real phone → 1.3 when more PDFs are available → 1.7, 1.8.
+
+**Needed from you:** more calendar and timetable PDFs (other departments, semesters or years) for 1.3. Also a decision on 1.6.
+
+---
+
+## Phase 2: Record a change from a message or circular
+
+Today a change can only be entered field by field in the change form. Phase 2 adds **"Paste or upload a change"**.
+
+### Flow
+1. **Input:** paste text (WhatsApp message, email, notice), or upload a circular PDF. The PDF's text is read with the existing local PDF reader.
+2. **Read:** the text is turned into a list of *proposed* changes. One circular can give several.
+3. **Review:** the student sees each proposed change in plain words ("Wed 17 Sep: Computer Networks moved to C302, 2:00–2:50 PM") and can confirm, edit or drop it. Anything that couldn't be placed (an unknown class, a missing date) is shown with the original text, ready to fill in. **Nothing is saved without confirmation.**
+4. **Save:** confirmed items become normal date changes or calendar entries, each keeping the text it came from.
+
+### What it should recognise
+- **Dates:** "5 Sept", "05-09-2026", "05/09", "tomorrow", "this Friday", "on Monday", and ranges like "from 5th to 7th".
+- **Classes:** by course code (23CSE302), name (Computer Networks), common short forms (CN) or slot, matched against the student's own timetable.
+- **Actions:**
+
+| Wording (examples) | Becomes |
+|---|---|
+| cancelled, will not be held, no class | cancel |
+| shifted/moved to room X, venue changed | room change |
+| rescheduled to 2 PM, timing changed | time change |
+| swapped with, interchanged | swap |
+| extra/additional/remedial class | extra class |
+| will follow Monday timetable, Monday order | follow another day's timetable |
+| holiday declared, college closed, no classes | holiday (calendar entry) |
+| exam postponed/preponed to … | exam moved (calendar entry) |
+
+- **Who it's for:** circulars often name sections or years ("for III year CSE-A"). Items that clearly aren't for the student's section or semester are shown as "not for you" and skipped by default.
+
+### Design points
+- **Swappable reader.** The reading step sits behind one interface, `interpretChange(text, context) → ProposedChange[]`. It starts as local rules (no server, works offline). If Phase 3 adds a backend, an AI reader can replace it without touching the review screen or storage.
+- **Data stays compatible.** Saved changes keep the existing `DateOverride` and calendar entry types. The source text is an added optional field (for example `source: { kind: 'text' | 'pdf', text, fileName?, recordedAt }`). The storage validator must keep the field. Old data needs no migration.
+- **Clashes flagged.** If a new change hits a class that already has a change that day, the review screen shows both (same idea as `importConflicts.ts`).
+- **Tested on real examples.** Every sample message and circular becomes a test fixture with the expected result.
+
+### Milestones
+- **2a: Pasted text.** Rules for dates, classes and actions; review screen; save with source; tests from sample messages.
+- **2b: Circular PDFs.** PDF text into the same reader; several items per document; "not for you" filtering.
+- **2c: History and undo.** Each recorded change shows its source; undo a whole circular's changes at once.
+- Later, needs OCR: photos or screenshots of notices. Probably part of Phase 3, since on-device OCR is heavy.
+
+**Needed from you:** 5–10 real messages and circulars (text or PDFs) as the students actually receive them.
+
+---
+
+## Phase 3: New features
+
+Three features, from your list (16 Dec 2026). **None of them needs a backend**; everything below runs on the phone. See "When a backend would be needed" at the end.
+
+All three build on data NextClass already has: the timetable, the calendar (holidays, special days, teaching period) and the recorded changes. That gives them an edge over the separate tools they're modelled on.
+
+### 3A. Internal marks calculator
+
+**What it does:** the student uploads each subject's course plan. The app reads the assessment table, the student types in marks as they come out, and the app shows internals so far, what's still to come, and what the end semester needs for each grade. This replaces the three marks spreadsheets.
+
+**What the documents contain** (checked against the 5th-semester files):
+- **Course plans** have the table with each assessment: name, max marks, weightage, date, CO split.
+  - *FDS (23CSE351):* "Course Assessment Plan (CAP) Table". For example, Mid term is out of 50 but counts 20; End term is out of 50 but counts 30.
+  - *ML (23CSE301):* "Evaluation Details". It has sub-parts: Lab Eval 30 = Eval 1 (10) + Solution Design (5) + three Hackathon parts (5 each); Term Project 30 = six viva/project parts.
+  - The two plans use different table layouts, so reading needs a review step (below).
+- **The curriculum** gives every course's credits and its split (70:30, 50:50, P/F), and the default pattern for each type. For example, 70:30 is Midterm 20 + CA-Theory 10 + CA-Lab 40, internal 70; End Sem 30, from a 50-mark exam. It is the fallback when there's no course plan.
+  - Its text is stored in a scrambled font encoding ("6FKRRO" stands for "School"). A fixed character shift decodes it, so it's readable, but the reader needs that extra step.
+- **Your spreadsheets** show how marks are actually tracked:
+  - Marks are noted **already scaled** to the weightage: "Midsem 14.4 / 20", not out of 50.
+  - Some components are still empty (Project "-").
+  - Internals % = sum ÷ sum of max.
+  - The grade tracker tries "assumed grades" to see the SGPA and CGPA.
+
+**Grade points** (confirmed from your semester analysis: the SGPAs for sem 1–4 match exactly): O 10, A+ 9.5, A 9, B+ 8, B 7, C 6, P 5, F 0. SGPA = Σ(points × credits) ÷ Σ credits. Grades are relative (not fixed cut-offs), so the app **won't claim a grade from marks**. Like your tracker, the student picks an assumed grade, and the app shows the SGPA and CGPA that follow.
+
+**Plan:**
+1. **Subjects** come from the timetable (code + name). Credits and split come from the curriculum, or are typed in.
+2. **Assessment scheme per subject:**
+   - read from the uploaded course plan: component, max marks, weightage, date, sub-parts;
+   - or start from the curriculum's default pattern;
+   - always shown on a review screen before saving, as with the timetable import.
+3. **Entering marks:** either "as written on the paper" (14.4 / 50, scaled by the app) or "already scaled" (14.4 / 20), because both happen. Leave a component empty until it's out.
+4. **Results per subject:**
+   - internals so far / internal max;
+   - the maximum internal still possible;
+   - what the end semester must reach for a target total.
+5. **Semester view:** assumed grade per subject → SGPA, then CGPA using past semesters (entered once, like the semester analysis sheet).
+6. **Calendar link:** assessment dates from the course plan ("Quiz 1 – 11/08/2026") can show up on the calendar and Today screen as upcoming tests.
+7. **Not Amrita-only:** grade points and default patterns are a "grading scheme" with Amrita as a preset, per the project rule against hard-coding one college.
+
+**Needed from you:** the course plans for the other 5th-semester subjects (CN, TOC, ES, NLP, LSE, EVS). Each faculty writes the table a bit differently, and the reader should be tested on all of them.
+
+### 3B. Attendance tracker
+
+**What AttendEase does** (from its source code):
+- It reads the attendance table on the logged-in portal page (students.amrita.edu): total, present, duty leave, absent, medical.
+- Attendance % = (present + duty leave [+ medical, if switched on]) ÷ total.
+- **Can skip:** how many more classes can be missed while staying at or above the target (75/80/85/90/95%).
+- **Must attend:** if below target, the number of classes in a row needed to get back: ⌈(target × total − attended) ÷ (1 − target)⌉.
+- Colours: safe at or above target + 5, warning between target and target + 5, danger below target.
+
+**How NextClass can do it:**
+- **The app already knows every class that will happen:** timetable + holidays + special days + cancellations, through the end of the teaching period. So it can show **future-aware** numbers that AttendEase can't: "23 CN classes left this semester; you can miss 5 and stay above 75%".
+- **Three ways to get the numbers** (the student can mix them):
+  1. **Mark as you go:** after each class, Today shows "Attended? ✓ / ✗"; unmarked classes count as attended by default. Fully offline.
+  2. **Enter the portal figures:** type total / present / duty leave / medical per subject from the portal, e.g. once a week. Marking continues from there.
+  3. **Read the portal page:** open the portal inside the app (the student signs in themselves on the university's own page) and read the table, the way AttendEase does. The app never sees or stores the password. This is the most convenient, but it can break when the portal changes. Build it last, and only after checking the portal's terms.
+- Same formulas, targets and colours as AttendEase, plus the "classes left" projection and a warning on Today when skipping a class would drop a subject below target.
+
+**Needed from you:**
+- Does a 2- or 3-period lab count as one attendance entry or several?
+- Is the target 75% for all subjects?
+- How are duty leave and medical leave counted at Amrita?
+
+### 3C. Home-screen widget (Android)
+
+**What ASEB Timetable does** (Play Store, updated 5 Aug 2026, 1K+ downloads, 4.9 rating):
+- Pick your class from a built-in list for Amrita Bengaluru's schools, then add the widget.
+- The widget updates continuously.
+- A day switcher.
+- A "lock mode" for working Saturdays and one-day swaps.
+- No account, no data collected.
+
+**How NextClass can do it:**
+- The widget shows the current class, the next class (time, room) and the rest of today.
+- Because it uses NextClass's own schedule, holidays, special timetable days ("Monday timetable on Saturday") and recorded changes are applied automatically. No manual lock mode is needed.
+- Day switcher (today / tomorrow) and tap to open the app.
+- Two sizes: small (now + next) and medium (today's list).
+
+**How it's built:**
+- A widget is native Android, so it needs a native module. Candidate: `react-native-android-widget`, which supports Expo through a config plugin and draws the widget from React-style components.
+- The app saves the next few days' schedule in a form the widget can read. The widget refreshes at each class start/end and when data changes.
+- Android limits how often widgets update. Timing at class boundaries needs a quick spike to confirm it works on Expo SDK 52 without upgrading the SDK.
+- Needs a new APK build (EAS). Android only: the web app has no widgets, and there's no iOS build.
+
+**Order:** 3A (data in hand, fully local) → 3B (builds on the schedule) → 3C (native work and a new APK). Phase 1 polish comes first, as agreed.
+
+### When a backend would be needed
+
+None of the three features above needs one. A backend becomes necessary only for:
+- **Sync and backup:** the same data on phone and web, restore after losing the phone.
+- **Shared updates:** one class rep records a change or circular, and the whole section gets it.
+- **Server push notifications:** "class cancelled" the moment it's posted. Reminders like "next class in 10 min" are local and need no server.
+- **AI reading** of messy circulars or photos.
+
+**Never on a server:** students' university portal passwords. If attendance reading from the portal is built (3B, option 3), it happens on the phone, with the student signing in on the university's own page.
