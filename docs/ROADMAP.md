@@ -85,26 +85,40 @@ All three build on data NextClass already has: the timetable, the calendar (holi
 
 **What it does:** the student uploads each subject's course plan. The app reads the assessment table, the student types in marks as they come out, and the app shows internals so far, what's still to come, and what the end semester needs for each grade. This replaces the three marks spreadsheets.
 
-**What the documents contain** (checked against the 5th-semester files):
-- **Course plans** have the table with each assessment: name, max marks, weightage, date, CO split.
-  - *FDS (23CSE351):* "Course Assessment Plan (CAP) Table". For example, Mid term is out of 50 but counts 20; End term is out of 50 but counts 30.
-  - *ML (23CSE301):* "Evaluation Details". It has sub-parts: Lab Eval 30 = Eval 1 (10) + Solution Design (5) + three Hackathon parts (5 each); Term Project 30 = six viva/project parts.
-  - The two plans use different table layouts, so reading needs a review step (below).
-- **The curriculum** gives every course's credits and its split (70:30, 50:50, P/F), and the default pattern for each type. For example, 70:30 is Midterm 20 + CA-Theory 10 + CA-Lab 40, internal 70; End Sem 30, from a 50-mark exam. It is the fallback when there's no course plan.
-  - Its text is stored in a scrambled font encoding ("6FKRRO" stands for "School"). A fixed character shift decodes it, so it's readable, but the reader needs that extra step.
-- **Your spreadsheets** show how marks are actually tracked:
-  - Marks are noted **already scaled** to the weightage: "Midsem 14.4 / 20", not out of 50.
+**What the documents look like** (studied from eight 5th-semester course plans and the curriculum, **to learn the range of formats, not to copy their values**: nothing from them is built in):
+
+| Plan | File | How the marks are given |
+|---|---|---|
+| FDS | PDF | "Course Assessment Plan" table: name, max marks, weightage, date, CO split. Mid term out of 50, counts 20. |
+| ML | PDF | "Evaluation Details" with **nested sub-parts** (Lab Eval 30 = 5 parts; Term Project 30 = 6 parts) and bonus routes (certifications or hackathons can replace components). |
+| NLP | PDF | The **same scheme printed three times** (pattern, "Evaluation Details", CAP table). The **project is the external 30**, not a written end-sem exam. Dates are ranges ("10–14 August 2026"). |
+| TOC | PDF | 50:50 course. Weightage can be split ("7 + 8 (Viva)"); dates are vague ("September 4th week"). |
+| CN | PDF | "Evaluation and Grading" lists **weightage only, no max marks**. Dates are in brackets inside the name ("Quiz 1 (06.8.26)"). |
+| EVS | PDF | P/F course, **weightage as percentages** (20% internal / 80% external). |
+| ES | Word | "Evaluation Dates" table. The project row has a rubric but **an empty weightage**; its 20 marks have to be worked out. The lecture plan also writes scaling as "(50->20)". |
+| LSE | Word | Three verticals (soft skills, aptitude, verbal) in one consolidated table, with **scaling written in words** ("conducted for 50 marks & scaled down to 25"). |
+
+What this means for the reader:
+- No two plans share a layout, so **reading is best-effort and the review screen is essential**: the student sees every component found (name, max marks, weightage, date) and can correct, add or delete before saving.
+- What's reliable is the **pattern of rows**: a component name, then numbers for max marks and weightage, plus a date. The reader looks for that pattern near headings like "Evaluation", "Assessment", "Weightage" and "Internal/External", not for any one college's table.
+- Checks on the result: internal weightages should add up to the internal share (70, 50, 20%, …), and internal + external to 100. A mismatch (like the ES project row) is pointed out for the student to fill in, not guessed.
+- **Duplicates:** when the same scheme appears more than once (NLP), keep the most detailed table.
+- **Missing max marks** (CN): the student types them in when the paper comes back; until then, marks are entered already scaled.
+- **Files:** the app's PDF reader extracts clean text from all six PDF plans (tested). **Word (.docx) plans can't be read yet.** Reading them needs a small unzip library, or the student exports to PDF first. To decide when building.
+- **The curriculum** (credits, the 70:30 / 50:50 / P/F split and the default pattern per course type) is useful as a fallback. But its PDF text comes out scrambled, so with the current reader it can't be relied on. Credits and split can simply be typed in, or picked from a short list of common patterns.
+- **Your spreadsheets** show how students track marks today:
+  - Marks are noted **already scaled** to the weightage ("Midsem 14.4 / 20", not out of 50).
   - Some components are still empty (Project "-").
   - Internals % = sum ÷ sum of max.
   - The grade tracker tries "assumed grades" to see the SGPA and CGPA.
 
-**Grade points** (confirmed from your semester analysis: the SGPAs for sem 1–4 match exactly): O 10, A+ 9.5, A 9, B+ 8, B 7, C 6, P 5, F 0. SGPA = Σ(points × credits) ÷ Σ credits. Grades are relative (not fixed cut-offs), so the app **won't claim a grade from marks**. Like your tracker, the student picks an assumed grade, and the app shows the SGPA and CGPA that follow.
+**Grade points:** the grading scheme is a setting with presets, not built-in logic. The Amrita preset is O 10, A+ 9.5, A 9, B+ 8, B 7, C 6, P 5, F 0 (it reproduces your sem 1–4 SGPAs exactly). SGPA = Σ(points × credits) ÷ Σ credits. Grades are relative (not fixed cut-offs), so the app **won't claim a grade from marks**. Like your tracker, the student picks an assumed grade, and the app shows the SGPA and CGPA that follow.
 
 **Plan:**
-1. **Subjects** come from the timetable (code + name). Credits and split come from the curriculum, or are typed in.
+1. **Subjects** come from the timetable (code + name). Credits and the internal/external split are typed in or picked from common patterns.
 2. **Assessment scheme per subject:**
    - read from the uploaded course plan: component, max marks, weightage, date, sub-parts;
-   - or start from the curriculum's default pattern;
+   - or start from a common pattern (e.g. 70:30 with midterm, theory and lab parts) and edit it;
    - always shown on a review screen before saving, as with the timetable import.
 3. **Entering marks:** either "as written on the paper" (14.4 / 50, scaled by the app) or "already scaled" (14.4 / 20), because both happen. Leave a component empty until it's out.
 4. **Results per subject:**
@@ -115,7 +129,7 @@ All three build on data NextClass already has: the timetable, the calendar (holi
 6. **Calendar link:** assessment dates from the course plan ("Quiz 1 – 11/08/2026") can show up on the calendar and Today screen as upcoming tests.
 7. **Not Amrita-only:** grade points and default patterns are a "grading scheme" with Amrita as a preset, per the project rule against hard-coding one college.
 
-**Needed from you:** the course plans for the other 5th-semester subjects (CN, TOC, ES, NLP, LSE, EVS). Each faculty writes the table a bit differently, and the reader should be tested on all of them.
+**Testing:** the eight plans become test fixtures (personal details removed). Each test checks that the reader finds the components and flags what it can't place. They are examples of formats, not data the app ships with.
 
 ### 3B. Attendance tracker
 
