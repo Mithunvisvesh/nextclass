@@ -149,12 +149,28 @@ export function validateCalendar(data: any): ValidationResult<AcademicCalendar> 
     });
   });
 
+  // Optional teaching period (first and last day of classes, inclusive).
+  let teachingPeriod: AcademicCalendar['teachingPeriod'];
+  if (data.teachingPeriod !== undefined) {
+    const tp = data.teachingPeriod;
+    if (
+      tp && typeof tp === 'object' &&
+      isValidIsoDateString(tp.start) && isValidIsoDateString(tp.end) &&
+      tp.start <= tp.end
+    ) {
+      teachingPeriod = { start: tp.start, end: tp.end };
+    } else {
+      errors.push('Teaching period must have a valid start and end date (YYYY-MM-DD), with start on or before end');
+    }
+  }
+
   return {
     isValid: errors.length === 0,
     data: {
       id: String(data.id || 'imported-calendar'),
       name: String(data.name || 'Imported Calendar'),
-      entries: validEntries
+      entries: validEntries,
+      ...(teachingPeriod ? { teachingPeriod } : {})
     },
     errors
   };

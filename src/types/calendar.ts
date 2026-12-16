@@ -20,8 +20,17 @@ export interface CalendarEntry {
   notes?: string;
 }
 
+/** Inclusive first and last day of classes (YYYY-MM-DD). */
+export interface TeachingPeriod {
+  start: string;
+  end: string;
+}
+
 export interface AcademicCalendar {
   id: string;
   name: string;
   entries: CalendarEntry[];
+  /** Optional. Outside it the weekly timetable is not shown. Absent in data
+   *  saved before this field existed, which keeps the old behaviour. */
+  teachingPeriod?: TeachingPeriod;
 }

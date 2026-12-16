@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { parseAcademicCalendar, NO_CALENDAR_ROWS_MESSAGE } from '../services/pdf/calendarParser';
+import { parseAcademicCalendar, NO_CALENDAR_ROWS_MESSAGE, suggestTeachingPeriod } from '../services/pdf/calendarParser';
 
 /**
  * GOLDEN TEST — docs/reference/Academic_Calendar_2026_27_Odd.pdf.
@@ -114,5 +114,16 @@ describe('Calendar import rejects documents without date rows', () => {
     expect(res.success).toBe(false);
     expect(res.entries).toHaveLength(0);
     expect(res.error).toBe(NO_CALENDAR_ROWS_MESSAGE);
+  });
+});
+
+describe('Teaching period suggestions from the reference calendar', () => {
+  it('C10: offers the printed commencement and both cohort-specific last instruction days', () => {
+    const res = parseAcademicCalendar(fs.readFileSync(calendarPdfPath));
+    const s = suggestTeachingPeriod(res.entries);
+    expect(s.startCandidates.map(c => c.date)).toEqual(['2026-07-08']);
+    expect(s.endCandidates.map(c => c.date)).toEqual(['2026-11-13', '2026-11-20']);
+    expect(s.endCandidates[0].title).toContain('UG-S3');
+    expect(s.endCandidates[1].title).toContain('UG-S1');
   });
 });

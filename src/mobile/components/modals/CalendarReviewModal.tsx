@@ -8,10 +8,12 @@ import {
   StyleSheet,
   Alert,
   SafeAreaView,
+  TextInput,
 } from 'react-native';
 import { useTheme } from '../../../theme/theme';
-import { CalendarEntry, CalendarEntryType } from '../../../types/calendar';
-import { ParsedCalendarResult } from '../../../services/pdf/calendarParser';
+import { CalendarEntry, CalendarEntryType, TeachingPeriod } from '../../../types/calendar';
+import { ParsedCalendarResult, suggestTeachingPeriod } from '../../../services/pdf/calendarParser';
+import { isValidIsoDateString } from '../../../core/timeUtils';
 import {
   Check,
   X,
@@ -29,7 +31,11 @@ interface CalendarReviewModalProps {
   visible: boolean;
   parsedResult: ParsedCalendarResult | null;
   onClose: () => void;
-  onConfirm: (entries: Omit<CalendarEntry, 'id'>[], mode: 'replace' | 'append') => Promise<void>;
+  onConfirm: (
+    entries: Omit<CalendarEntry, 'id'>[],
+    mode: 'replace' | 'append',
+    teachingPeriod?: TeachingPeriod
+  ) => Promise<void>;
   hasExistingEntries: boolean;
 }
 
@@ -45,24 +51,66 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
   const [entries, setEntries] = useState<Omit<CalendarEntry, 'id'>[]>(
     parsedResult?.entries || []
   );
+  // Optional end dates typed for vacation / exam rows, aligned with `entries`.
+  const [endDrafts, setEndDrafts] = useState<string[]>([]);
+  // Teaching period picked from the detected first/last teaching days.
+  const [termStart, setTermStart] = useState<string | undefined>(undefined);
+  const [termEnd, setTermEnd] = useState<string | undefined>(undefined);
   const [saveModePrompt, setSaveModePrompt] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   React.useEffect(() => {
     if (parsedResult) {
       setEntries(parsedResult.entries);
+      setEndDrafts(parsedResult.entries.map(e => e.endDate || ''));
+      // Pre-select only when the calendar is unambiguous.
+      const s = suggestTeachingPeriod(parsedResult.entries);
+      setTermStart(s.startCandidates.length === 1 ? s.startCandidates[0].date : undefined);
+      setTermEnd(s.endCandidates.length === 1 ? s.endCandidates[0].date : undefined);
     }
   }, [parsedResult]);
 
   if (!parsedResult) return null;
 
+  const suggestions = suggestTeachingPeriod(entries);
+  const termValid = !!termStart && !!termEnd && termStart <= termEnd;
+  const canHaveEnd = (type: CalendarEntryType) => type === 'vacation' || type === 'exam';
+  const endDraftError = (idx: number): string | null => {
+    const draft = (endDrafts[idx] || '').trim();
+    if (!draft) return null;
+    if (!isValidIsoDateString(draft)) return 'Use YYYY-MM-DD.';
+    if (draft < entries[idx].date) return 'Cannot be before the start date.';
+    return null;
+  };
+
   const handleDeleteItem = (index: number) => {
     setEntries(prev => prev.filter((_, i) => i !== index));
+    setEndDrafts(prev => prev.filter((_, i) => i !== index));
   };
+
+  /** Entries with typed end dates applied as inclusive ranges. */
+  const entriesWithRanges = (): Omit<CalendarEntry, 'id'>[] =>
+    entries.map((e, idx) => {
+      const draft = (endDrafts[idx] || '').trim();
+      if (!canHaveEnd(e.type)) return e;
+      if (!draft || draft === e.date) {
+        const { startDate: _s, endDate: _e, ...single } = e;
+        return single;
+      }
+      return { ...e, startDate: e.date, endDate: draft };
+    });
 
   const handleConfirmPress = () => {
     if (entries.length === 0) {
       Alert.alert('No Events', 'No calendar events to save.');
+      return;
+    }
+    if (entries.some((_, idx) => endDraftError(idx))) {
+      Alert.alert('Check end dates', 'Fix the highlighted end dates, or clear them for single-day events.');
+      return;
+    }
+    if (termStart && termEnd && termStart > termEnd) {
+      Alert.alert('Check teaching period', 'The first day of classes must be on or before the last day.');
       return;
     }
 
@@ -76,7 +124,11 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
   const executeSave = async (mode: 'replace' | 'append') => {
     setIsSaving(true);
     try {
-      await onConfirm(entries, mode);
+      await onConfirm(
+        entriesWithRanges(),
+        mode,
+        termValid ? { start: termStart!, end: termEnd! } : undefined
+      );
       setSaveModePrompt(false);
       onClose();
     } catch (err: any) {
@@ -154,6 +206,53 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
 
         {/* Entries List */}
         <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+          {/* Teaching period suggestion */}
+          {(suggestions.startCandidates.length > 0 || suggestions.endCandidates.length > 0) && (
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.primary }]}>
+              <Text style={[styles.entryTitle, { color: colors.text }]}>Teaching period</Text>
+              <Text style={[styles.termHint, { color: colors.textSecondary }]}>
+                Outside these dates the weekly timetable is not shown. Pick the rows for your batch; tap again to skip.
+              </Text>
+              {[
+                { label: 'First day of classes', list: suggestions.startCandidates, value: termStart, set: setTermStart },
+                { label: 'Last day of classes', list: suggestions.endCandidates, value: termEnd, set: setTermEnd },
+              ].map(group => (
+                <View key={group.label} style={{ marginTop: 10 }}>
+                  <Text style={[styles.termLabel, { color: colors.textSecondary }]}>{group.label}</Text>
+                  {group.list.length === 0 ? (
+                    <Text style={[styles.termHint, { color: colors.textTertiary }]}>
+                      Not found in this PDF — you can set it later in the Calendar tab.
+                    </Text>
+                  ) : (
+                    group.list.map(c => {
+                      const selected = group.value === c.date;
+                      return (
+                        <TouchableOpacity
+                          key={`${c.date}-${c.title}`}
+                          onPress={() => group.set(selected ? undefined : c.date)}
+                          style={[
+                            styles.termChoice,
+                            {
+                              borderColor: selected ? colors.primary : colors.border,
+                              backgroundColor: selected ? colors.primaryLight : colors.surface,
+                            },
+                          ]}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected }}
+                        >
+                          <Text style={[styles.termChoiceDate, { color: colors.text }]}>{formatDatePretty(c.date)}</Text>
+                          <Text style={[styles.termChoiceTitle, { color: colors.textSecondary }]} numberOfLines={2}>
+                            {c.title}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })
+                  )}
+                </View>
+              ))}
+            </View>
+          )}
+
           {entries.map((item, idx) => (
             <View
               key={`${item.date}-${idx}`}
@@ -179,6 +278,32 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
               </View>
 
               <Text style={[styles.entryTitle, { color: colors.text }]}>{item.title}</Text>
+
+              {canHaveEnd(item.type) ? (
+                <View style={{ marginTop: 8 }}>
+                  <Text style={[styles.termLabel, { color: colors.textSecondary }]}>
+                    Ends on (optional, YYYY-MM-DD)
+                  </Text>
+                  <TextInput
+                    value={endDrafts[idx] || ''}
+                    onChangeText={v => setEndDrafts(prev => prev.map((d, i) => (i === idx ? v : d)))}
+                    placeholder={item.type === 'vacation' ? 'e.g. 2027-01-03' : 'single day'}
+                    placeholderTextColor={colors.textTertiary}
+                    autoCapitalize="none"
+                    style={[
+                      styles.endInput,
+                      {
+                        color: colors.text,
+                        backgroundColor: colors.surfaceVariant,
+                        borderColor: endDraftError(idx) ? colors.danger : colors.border,
+                      },
+                    ]}
+                  />
+                  {endDraftError(idx) ? (
+                    <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>{endDraftError(idx)}</Text>
+                  ) : null}
+                </View>
+              ) : null}
 
               {item.timetableSourceDay ? (
                 <View style={styles.specialNotice}>
@@ -256,6 +381,12 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
 };
 
 const styles = StyleSheet.create({
+  termHint: { fontSize: 12, lineHeight: 16, marginTop: 4 },
+  termLabel: { fontSize: 12, fontWeight: '700', marginBottom: 4 },
+  termChoice: { borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 6, minHeight: 44 },
+  termChoiceDate: { fontSize: 13, fontWeight: '700' },
+  termChoiceTitle: { fontSize: 12, marginTop: 2 },
+  endInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 13 },
   container: {
     flex: 1,
   },

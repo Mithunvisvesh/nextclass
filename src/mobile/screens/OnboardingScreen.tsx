@@ -360,9 +360,9 @@ export const OnboardingScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowCalendarReview(false)}
         hasExistingEntries={false}
-        onConfirm={async entries => {
+        onConfirm={async (entries, _mode, teachingPeriod) => {
           await completeOnboarding(getProfilePayload());
-          await importCalendarEntries(entries, 'replace');
+          await importCalendarEntries(entries, 'replace', teachingPeriod);
           setShowCalendarReview(false);
         }}
       />

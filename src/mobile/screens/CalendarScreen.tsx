@@ -35,6 +35,8 @@ import {
 import { calendarEntryAppliesToDate } from '../../core/scheduleEngine';
 import { pickAndParseCalendar } from '../../services/pdf/fileImportService';
 import { CalendarReviewModal } from '../components/modals/CalendarReviewModal';
+import { TermNotice } from '../components/TermNotice';
+import { TeachingPeriodCard } from '../components/TeachingPeriodCard';
 import { ParsedCalendarResult } from '../../services/pdf/calendarParser';
 
 const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -48,6 +50,7 @@ export const CalendarScreen: React.FC = () => {
     setSimulatedDateTime,
     setActiveTab,
     addCalendarEntry,
+    updateCalendarEntry,
     deleteCalendarEntry,
     importCalendarEntries,
   } = useMobileSchedule();
@@ -187,6 +190,9 @@ export const CalendarScreen: React.FC = () => {
           </View>
         </View>
       )}
+
+      {/* Teaching period (first/last day of classes) */}
+      <TeachingPeriodCard />
 
       {/* Month Navigator */}
       <View style={[styles.monthBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
@@ -361,6 +367,9 @@ export const CalendarScreen: React.FC = () => {
           </View>
         )}
 
+        {/* Teaching period / exam notices */}
+        <TermNotice schedule={scheduleForSelected} />
+
         {/* Holiday Banner */}
         {scheduleForSelected.isHoliday ? (
           <View style={[styles.holidayBox, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
@@ -410,7 +419,9 @@ export const CalendarScreen: React.FC = () => {
               <View style={[styles.emptyBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <CalendarIcon size={32} color={colors.textTertiary} />
                 <Text style={[styles.emptyBoxText, { color: colors.textSecondary }]}>
-                  No classes scheduled on this date.
+                  {scheduleForSelected.isOutsideTeachingPeriod
+                    ? 'No classes — this date is outside the teaching period.'
+                    : 'No classes scheduled on this date.'}
                 </Text>
               </View>
             )}
@@ -423,7 +434,10 @@ export const CalendarScreen: React.FC = () => {
         visible={eventModalVisible}
         onClose={() => setEventModalVisible(false)}
         onSave={async (entry) => {
-          await addCalendarEntry(entry);
+          // Editing an existing event updates it in place (it used to add a
+          // second copy alongside the original).
+          if (entry.id) await updateCalendarEntry({ ...entry, id: entry.id });
+          else await addCalendarEntry(entry);
           setEventModalVisible(false);
         }}
         defaultDate={selectedDate}
@@ -440,8 +454,8 @@ export const CalendarScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowReviewModal(false)}
         hasExistingEntries={calendar.entries.length > 0}
-        onConfirm={async (newEntries, mode) => {
-          await importCalendarEntries(newEntries, mode);
+        onConfirm={async (newEntries, mode, teachingPeriod) => {
+          await importCalendarEntries(newEntries, mode, teachingPeriod);
           setShowReviewModal(false);
         }}
       />

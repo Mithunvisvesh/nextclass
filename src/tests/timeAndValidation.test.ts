@@ -249,3 +249,33 @@ describe('Effective "now" (real clock vs simulation)', () => {
       .toEqual({ date: '2026-10-02', time: '10:00' });
   });
 });
+
+describe('Validator: teaching period', () => {
+  const entries = [{ id: 'x', date: '2026-10-02', title: 'Holiday', type: 'holiday' }];
+
+  it('TP1: keeps a valid teaching period (so it survives app launch and backup restore)', () => {
+    const v = validateCalendar({ entries, teachingPeriod: { start: '2026-07-08', end: '2026-11-13' } });
+    expect(v.isValid).toBe(true);
+    expect(v.data!.teachingPeriod).toEqual({ start: '2026-07-08', end: '2026-11-13' });
+  });
+
+  it('TP2: calendars without one stay without one', () => {
+    const v = validateCalendar({ entries });
+    expect(v.isValid).toBe(true);
+    expect(v.data!.teachingPeriod).toBeUndefined();
+  });
+
+  it('TP3: rejects impossible or reversed teaching periods and drops them from the salvaged data', () => {
+    for (const tp of [
+      { start: '2026-02-30', end: '2026-11-13' },
+      { start: '2026-11-13', end: '2026-07-08' },
+      { start: '2026-07-08' },
+      'July to November',
+    ]) {
+      const v = validateCalendar({ entries, teachingPeriod: tp });
+      expect(v.isValid, JSON.stringify(tp)).toBe(false);
+      expect(v.data!.teachingPeriod, JSON.stringify(tp)).toBeUndefined();
+      expect(v.data!.entries).toHaveLength(1); // the rest of the calendar is kept
+    }
+  });
+});

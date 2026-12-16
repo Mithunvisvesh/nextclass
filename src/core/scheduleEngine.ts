@@ -10,12 +10,20 @@ import {
 
 /**
  * True when a calendar entry is in effect on `date`.
- * Vacation entries are inclusive date ranges: startDate (falling back to the
- * legacy single `date` field) through endDate; every day in the range counts.
+ * Vacation, holiday, exam and other entries may be inclusive date ranges:
+ * startDate (falling back to the legacy single `date` field) through endDate.
+ * Special timetable and working day entries are always single-day.
  * Malformed ranges (endDate before startDate) degrade to the single start date.
  */
+const SINGLE_DAY_TYPES = new Set<CalendarEntry['type']>(['special_timetable', 'working_day']);
+
+/** Whether entries of this type may span a date range (start–end). */
+export function calendarTypeSupportsRange(type: CalendarEntry['type']): boolean {
+  return !SINGLE_DAY_TYPES.has(type);
+}
+
 export function calendarEntryAppliesToDate(entry: CalendarEntry, date: string): boolean {
-  if (entry.type !== 'vacation') return entry.date === date;
+  if (SINGLE_DAY_TYPES.has(entry.type)) return entry.date === date;
   const start = entry.startDate || entry.date;
   const end = entry.endDate && entry.endDate >= start ? entry.endDate : start;
   return date >= start && date <= end;
@@ -54,6 +62,24 @@ export function getScheduleForDate(
     e => e.type === 'special_timetable' && e.timetableSourceDay
   );
 
+  const examEntry = calendarEntries.find(e => e.type === 'exam');
+
+  // Teaching period: outside it the weekly timetable (and any calendar or
+  // user source-day directive, which only re-maps that timetable) is not
+  // used. Extra classes the student added are still shown.
+  const term = calendar?.teachingPeriod;
+  let isOutsideTeachingPeriod = false;
+  let teachingPeriodNote: string | undefined;
+  if (term && term.start && term.end && term.start <= term.end) {
+    if (date < term.start) {
+      isOutsideTeachingPeriod = true;
+      teachingPeriodNote = `Classes start on ${term.start}`;
+    } else if (date > term.end) {
+      isOutsideTeachingPeriod = true;
+      teachingPeriodNote = `Classes ended on ${term.end}`;
+    }
+  }
+
   const isHoliday = !!holidayEntry;
   const holidayTitle = holidayEntry?.title;
   const isVacation = !!vacationEntry;
@@ -69,7 +95,9 @@ export function getScheduleForDate(
   let isSpecialTimetable = false;
   let specialTimetableNote: string | undefined = undefined;
 
-  if (userSourceDayOverride && userSourceDayOverride.timetableSourceDay) {
+  if (isOutsideTeachingPeriod) {
+    // No timetable is in use, so no source-day re-mapping is reported either.
+  } else if (userSourceDayOverride && userSourceDayOverride.timetableSourceDay) {
     effectiveSourceDay = userSourceDayOverride.timetableSourceDay;
     isSpecialTimetable = true;
     specialTimetableNote = `User Override: Follows ${effectiveSourceDay} Timetable`;
@@ -83,7 +111,7 @@ export function getScheduleForDate(
   // CLONE them so baseline is never mutated
   let classesForDay: ProcessedClass[] = [];
 
-  if (!isHoliday && !isVacation) {
+  if (!isHoliday && !isVacation && !isOutsideTeachingPeriod) {
     const baseline = timetable?.classes || [];
     classesForDay = baseline
       .filter(c => c.dayOfWeek === effectiveSourceDay)
@@ -299,12 +327,26 @@ export function getScheduleForDate(
   const currentClass = classesForDay.find(c => c.status === 'happening') || null;
   const nextClass = classesForDay.find(c => c.status === 'upcoming') || null;
 
+  const currentClasses = classesForDay.filter(c => c.status === 'happening');
+
   // 8. Compute Free Periods
+  // A gap only counts when NO class is running: track the latest end time so
+  // far, so a long lab overlapping a shorter lecture is not cut into a
+  // phantom break. Classes with unparseable times are skipped.
   const freePeriods: FreePeriod[] = [];
-  for (let i = 0; i < classesForDay.length - 1; i++) {
-    const currentEnd = parseTimeToMinutes(classesForDay[i].endTime);
-    const nextStart = parseTimeToMinutes(classesForDay[i + 1].startTime);
-    const gap = nextStart - currentEnd;
+  let runningEnd = NaN;
+  let runningEndLabel = '';
+  for (const c of classesForDay) {
+    const start = parseTimeToMinutes(c.startTime);
+    const end = parseTimeToMinutes(c.endTime);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+    if (!Number.isFinite(runningEnd)) {
+      runningEnd = end;
+      runningEndLabel = c.endTime;
+      continue;
+    }
+    const currentEnd = runningEnd;
+    const gap = start - currentEnd;
 
     // Report gaps of 15 minutes or more
     if (gap >= 15) {
@@ -316,11 +358,15 @@ export function getScheduleForDate(
       }
 
       freePeriods.push({
-        startTime: classesForDay[i].endTime,
-        endTime: classesForDay[i + 1].startTime,
+        startTime: runningEndLabel,
+        endTime: c.startTime,
         durationMinutes: gap,
         label: `${label} (${gap} mins)`
       });
+    }
+    if (end > runningEnd) {
+      runningEnd = end;
+      runningEndLabel = c.endTime;
     }
   }
 
@@ -334,9 +380,13 @@ export function getScheduleForDate(
     holidayTitle,
     isVacation,
     vacationTitle,
+    isOutsideTeachingPeriod,
+    teachingPeriodNote,
+    examTitle: examEntry?.title,
     classes: classesForDay,
     freePeriods,
     currentClass,
+    currentClasses,
     nextClass,
     hasClasses: classesForDay.length > 0,
     appliedOverrides: dateOverrides

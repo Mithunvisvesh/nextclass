@@ -34,9 +34,18 @@ export interface DailySchedule {
   holidayTitle?: string;
   isVacation: boolean;
   vacationTitle?: string;
+  /** True when the calendar has a teaching period and this date is outside it. */
+  isOutsideTeachingPeriod: boolean;
+  /** e.g. "Classes ended on 2026-11-13" (only when outside the teaching period). */
+  teachingPeriodNote?: string;
+  /** Title of an exam entry covering this date (informational; classes still show). */
+  examTitle?: string;
   classes: ProcessedClass[];
   freePeriods: FreePeriod[];
+  /** First class happening now (kept for existing screens). */
   currentClass: ProcessedClass | null;
+  /** Every class happening now — more than one when classes overlap. */
+  currentClasses: ProcessedClass[];
   nextClass: ProcessedClass | null;
   hasClasses: boolean;
   appliedOverrides: DateOverride[];

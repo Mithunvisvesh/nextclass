@@ -11,7 +11,7 @@ import {
 } from '../storage/mobileStorage';
 import { lightTheme, darkTheme, AppThemeColors, ThemeContext } from '../theme/theme';
 import { WeeklyTimetable, TimetableClass } from '../types/timetable';
-import { AcademicCalendar, CalendarEntry } from '../types/calendar';
+import { AcademicCalendar, CalendarEntry, TeachingPeriod } from '../types/calendar';
 import { DateOverride } from '../types/override';
 import { DailySchedule } from '../types/schedule';
 import { getScheduleForDate } from '../core/scheduleEngine';
@@ -66,8 +66,15 @@ interface MobileScheduleContextType {
   deleteTimetableClass: (id: string) => Promise<void>;
   importTimetableClasses: (classes: Omit<TimetableClass, 'id'>[], mode: 'replace' | 'append') => Promise<void>;
   addCalendarEntry: (entry: Omit<CalendarEntry, 'id'>) => Promise<void>;
+  updateCalendarEntry: (entry: CalendarEntry) => Promise<void>;
   deleteCalendarEntry: (id: string) => Promise<void>;
-  importCalendarEntries: (entries: Omit<CalendarEntry, 'id'>[], mode: 'replace' | 'append') => Promise<void>;
+  importCalendarEntries: (
+    entries: Omit<CalendarEntry, 'id'>[],
+    mode: 'replace' | 'append',
+    teachingPeriod?: TeachingPeriod
+  ) => Promise<void>;
+  /** Set (or clear, with undefined) the first and last day of classes. */
+  setTeachingPeriod: (period: TeachingPeriod | undefined) => Promise<void>;
   addOverride: (override: Omit<DateOverride, 'id' | 'createdAt'>) => Promise<void>;
   updateOverride: (override: DateOverride) => Promise<void>;
   deleteOverride: (id: string) => Promise<void>;
@@ -393,6 +400,23 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     }
   };
 
+  const updateCalendarEntry = async (entry: CalendarEntry) => {
+    const updated = {
+      ...activeDataset,
+      calendar: {
+        ...activeDataset.calendar,
+        entries: activeDataset.calendar.entries.map(e => (e.id === entry.id ? entry : e)),
+      },
+    };
+    if (activeMode === 'demo') {
+      setDemoData(updated);
+      await mobileStorageService.saveDemoData(updated);
+    } else {
+      setUserData(updated);
+      await mobileStorageService.saveUserData(updated);
+    }
+  };
+
   const deleteCalendarEntry = async (id: string) => {
     const updated = {
       ...activeDataset,
@@ -412,7 +436,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
 
   const importCalendarEntries = async (
     entries: Omit<CalendarEntry, 'id'>[],
-    mode: 'replace' | 'append'
+    mode: 'replace' | 'append',
+    teachingPeriod?: TeachingPeriod
   ) => {
     // Append skips entries identical to a stored one (see importConflicts),
     // so importing the same calendar twice can never double it.
@@ -429,6 +454,9 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
           mode === 'replace'
             ? newEntries
             : [...activeDataset.calendar.entries, ...newEntries],
+        // A period chosen in the import review wins; otherwise keep the
+        // existing one in both modes.
+        ...(teachingPeriod ? { teachingPeriod } : {}),
       },
     };
     if (activeMode === 'demo') {
@@ -503,6 +531,21 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     }
   };
 
+  const setTeachingPeriod = async (period: TeachingPeriod | undefined) => {
+    const { teachingPeriod: _old, ...rest } = activeDataset.calendar;
+    const updated = {
+      ...activeDataset,
+      calendar: period ? { ...rest, teachingPeriod: period } : rest,
+    };
+    if (activeMode === 'demo') {
+      setDemoData(updated);
+      await mobileStorageService.saveDemoData(updated);
+    } else {
+      setUserData(updated);
+      await mobileStorageService.saveUserData(updated);
+    }
+  };
+
   const exportBackupJson = () => {
     return mobileStorageService.exportBackup(activeDataset);
   };
@@ -557,8 +600,10 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         deleteTimetableClass,
         importTimetableClasses,
         addCalendarEntry,
+        updateCalendarEntry,
         deleteCalendarEntry,
         importCalendarEntries,
+        setTeachingPeriod,
         addOverride,
         updateOverride,
         deleteOverride,

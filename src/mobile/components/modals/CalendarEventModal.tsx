@@ -17,6 +17,7 @@ import { useTheme } from '../../../theme/theme';
 import { X, Check, Trash2, Calendar, PartyPopper, Sparkles, BookOpen } from 'lucide-react-native';
 import { getTodayIsoString, isValidIsoDateString } from '../../../core/timeUtils';
 import { FieldErrors, validateVacationRange } from '../../../core/formValidation';
+import { calendarTypeSupportsRange } from '../../../core/scheduleEngine';
 
 interface CalendarEventModalProps {
   visible: boolean;
@@ -79,14 +80,17 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
     setErrors({});
   }, [initialData, defaultDate, visible]);
 
+  // Holidays, exams, vacations and other events may span several days;
+  // special timetable and working days are always a single date.
+  const isRanged = calendarTypeSupportsRange(type);
+
   const handleSave = () => {
     if (!title.trim()) {
       Alert.alert('Required Fields', 'Please fill in a Title.');
       return;
     }
 
-    // Vacations support an inclusive date range; all other types are single-day.
-    const rangeValidation = type === 'vacation'
+    const rangeValidation = isRanged
       ? validateVacationRange(date, endDate)
       : isValidIsoDateString(date)
         ? {}
@@ -99,8 +103,8 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
     onSave({
       id: initialData?.id,
       date: date.trim(),
-      startDate: type === 'vacation' ? date.trim() : undefined,
-      endDate: type === 'vacation' && endDate.trim() ? endDate.trim() : undefined,
+      startDate: isRanged && endDate.trim() ? date.trim() : undefined,
+      endDate: isRanged && endDate.trim() ? endDate.trim() : undefined,
       title: title.trim(),
       type,
       timetableSourceDay: type === 'special_timetable' ? timetableSourceDay : undefined,
@@ -142,7 +146,7 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
 
             {/* Target Date */}
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-              {type === 'vacation' ? 'Start Date (YYYY-MM-DD) *' : 'Date (YYYY-MM-DD) *'}
+              {isRanged ? 'Start Date (YYYY-MM-DD) *' : 'Date (YYYY-MM-DD) *'}
             </Text>
             <TextInput
               style={[
@@ -158,8 +162,8 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
               <Text style={[styles.errorText, { color: colors.danger }]}>{errors.date}</Text>
             ) : null}
 
-            {/* Vacation end date (optional; inclusive) */}
-            {type === 'vacation' && (
+            {/* End date (optional; inclusive) for multi-day event types */}
+            {isRanged && (
               <View>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
                   End Date (YYYY-MM-DD, optional)
@@ -178,7 +182,7 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                   <Text style={[styles.errorText, { color: colors.danger }]}>{errors.endDate}</Text>
                 ) : null}
                 <Text style={[styles.rangeHint, { color: colors.textTertiary }]}>
-                  Every day from start to end (inclusive) is treated as vacation. Leave empty for a single day.
+                  Every day from start to end (inclusive) is included. Leave empty for a single day.
                 </Text>
               </View>
             )}

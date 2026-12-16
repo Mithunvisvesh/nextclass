@@ -7,6 +7,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useMobileSchedule } from '../../context/MobileScheduleContext';
+import { TermNotice } from '../components/TermNotice';
 import { useTheme } from '../../theme/theme';
 import { ClassCard } from '../components/ClassCard';
 import { FreePeriodCard } from '../components/FreePeriodCard';
@@ -132,6 +133,11 @@ export const TomorrowScreen: React.FC = () => {
         </View>
       ) : null}
 
+      {/* Teaching period / exam notices */}
+      <View style={{ paddingHorizontal: 16 }}>
+        <TermNotice schedule={tomorrowSchedule} />
+      </View>
+
       {/* Schedule Items */}
       {!isHoliday && !isVacation && (
         <View style={styles.timelineSection}>
@@ -162,7 +168,9 @@ export const TomorrowScreen: React.FC = () => {
                 No classes scheduled for tomorrow
               </Text>
               <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-                Enjoy your free day or configure classes in the Timetable tab.
+                {tomorrowSchedule.isOutsideTeachingPeriod
+                  ? 'Tomorrow is outside the teaching period, so the weekly timetable is not used.'
+                  : 'Enjoy your free day or configure classes in the Timetable tab.'}
               </Text>
             </View>
           )}

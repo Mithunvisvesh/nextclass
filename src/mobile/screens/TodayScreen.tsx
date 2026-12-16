@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useMobileSchedule } from '../../context/MobileScheduleContext';
+import { TermNotice } from '../components/TermNotice';
 import { useTheme } from '../../theme/theme';
 import { ClassCard } from '../components/ClassCard';
 import { FreePeriodCard } from '../components/FreePeriodCard';
@@ -258,6 +259,9 @@ export const TodayScreen: React.FC = () => {
           </View>
         ) : null}
 
+        {/* Teaching period / exam notices */}
+        <TermNotice schedule={todaySchedule} />
+
         {/* Hero Section */}
         {!isHoliday && !isVacation && (
           <View style={styles.heroSection}>
@@ -314,6 +318,17 @@ export const TodayScreen: React.FC = () => {
                       {currentClass.instructor || currentClass.faculty}
                     </Text>
                   </View>
+                ) : null}
+
+                {/* Overlapping classes: name every other class running now */}
+                {todaySchedule.currentClasses.length > 1 ? (
+                  <Text style={[styles.instructorText, { marginTop: 8 }]}>
+                    Also happening now:{' '}
+                    {todaySchedule.currentClasses
+                      .filter(c => c.id !== currentClass.id)
+                      .map(c => `${c.courseName} (${c.room})`)
+                      .join(', ')}
+                  </Text>
                 ) : null}
               </View>
             ) : nextClass ? (
@@ -416,7 +431,9 @@ export const TodayScreen: React.FC = () => {
                   No classes scheduled today
                 </Text>
                 <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-                  Your timetable for {actualDayOfWeek} has no classes scheduled.
+                  {todaySchedule.isOutsideTeachingPeriod
+                    ? 'Today is outside the teaching period, so the weekly timetable is not used.'
+                    : `Your timetable for ${actualDayOfWeek} has no classes scheduled.`}
                 </Text>
                 <View style={styles.emptyActions}>
                   <TouchableOpacity
@@ -493,7 +510,9 @@ export const TodayScreen: React.FC = () => {
                 ? `${tomorrowSchedule.classes.length} class${
                     tomorrowSchedule.classes.length > 1 ? 'es' : ''
                   } scheduled, starting at ${formatTime12Hour(tomorrowSchedule.classes[0].startTime)}`
-                : 'No classes scheduled for tomorrow.'}
+                : tomorrowSchedule.isOutsideTeachingPeriod
+                  ? 'No classes tomorrow — outside the teaching period.'
+                  : 'No classes scheduled for tomorrow.'}
             </Text>
           )}
         </View>
@@ -518,8 +537,8 @@ export const TodayScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowCalendarReview(false)}
         hasExistingEntries={calendar.entries.length > 0}
-        onConfirm={async (newEntries, mode) => {
-          await importCalendarEntries(newEntries, mode);
+        onConfirm={async (newEntries, mode, teachingPeriod) => {
+          await importCalendarEntries(newEntries, mode, teachingPeriod);
           setShowCalendarReview(false);
         }}
       />

@@ -505,3 +505,21 @@ export function parseAcademicCalendar(
     rawLineCount: lines.length,
   };
 }
+
+/**
+ * Candidate first/last teaching days found in imported entries. A calendar
+ * can list several (one per student cohort, e.g. "Last Instruction Day for
+ * UG-S3, S5, S7" vs "... for UG-S1"), so the review screen lets the student
+ * pick; nothing is chosen on their behalf when there is more than one.
+ */
+export function suggestTeachingPeriod(entries: Array<Pick<CalendarEntry, 'date' | 'title'>>): {
+  startCandidates: Array<{ date: string; title: string }>;
+  endCandidates: Array<{ date: string; title: string }>;
+} {
+  const pick = (re: RegExp) =>
+    entries.filter(e => re.test(e.title)).map(e => ({ date: e.date, title: e.title }));
+  return {
+    startCandidates: pick(/commencement\s+of\s+classes|classes\s+(?:commence|begin|start)|first\s+(?:instruction|instructional)\s+day/i),
+    endCandidates: pick(/last\s+(?:instruction|instructional|teaching|working)\s+day|last\s+day\s+of\s+classes/i),
+  };
+}
