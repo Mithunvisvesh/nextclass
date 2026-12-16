@@ -34,9 +34,10 @@ import {
   yearMonthOfIsoDate,
 } from '../../core/timeUtils';
 import { calendarEntryAppliesToDate } from '../../core/scheduleEngine';
-import { entryAppliesToStudent } from '../../core/cohort';
+import { entryAppliesToStudent, cohortMatch } from '../../core/cohort';
 import { pickAndParseCalendar } from '../../services/pdf/fileImportService';
 import { CalendarReviewModal } from '../components/modals/CalendarReviewModal';
+import { SemesterPrompt } from '../components/SemesterPrompt';
 import { TermNotice } from '../components/TermNotice';
 import { TeachingPeriodCard } from '../components/TeachingPeriodCard';
 import { ParsedCalendarResult } from '../../services/pdf/calendarParser';
@@ -350,13 +351,16 @@ export const CalendarScreen: React.FC = () => {
         </View>
 
         {/* Selected Date Calendar Events */}
+        <SemesterPrompt />
+
         {selectedDateEvents.length > 0 && (
           <View style={styles.eventsContainer}>
             {selectedDateEvents.map(evt => {
               // Events for other groups stay listed (the student may still
               // want to know), but dimmed and marked, and they do not change
               // the schedule.
-              const forOthers = !entryAppliesToStudent(evt, studentCohort);
+              const match = cohortMatch(evt, studentCohort);
+              const forOthers = match === 'others' || match === 'unknown';
               return (
               <View
                 key={evt.id}
@@ -370,7 +374,9 @@ export const CalendarScreen: React.FC = () => {
                   <Text style={[styles.eventTitleText, { color: colors.text }]}>{evt.title}</Text>
                   {forOthers && (
                     <Text style={[styles.eventTypeSubtitle, { color: colors.textSecondary, fontStyle: 'italic' }]}>
-                      Not for Semester {studentCohort.semester} — your schedule is unchanged
+                      {match === 'unknown'
+                        ? 'For some groups only — pick your semester to apply it'
+                        : `Not for Semester ${studentCohort.semester} — your schedule is unchanged`}
                     </Text>
                   )}
                   <Text style={[styles.eventTypeSubtitle, { color: colors.textSecondary }]}>

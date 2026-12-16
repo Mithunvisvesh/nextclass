@@ -6,10 +6,11 @@
  * Years", "... for Higher Semesters". The group is read from the entry's
  * title, so nothing extra is stored and an edited title is re-read.
  *
- * The rule is cautious: an entry is hidden from a student only when its title
- * clearly names groups and the student is clearly in none of them. An entry
- * with no group, or a student whose semester is not set, keeps the old
- * behaviour (the entry applies).
+ * An entry that names no group applies to everyone. An entry that names
+ * groups applies only when the student's semester is known and in one of
+ * them. With no semester set it does not change the schedule: the screens say
+ * so and ask for the semester (a first-years' vacation must not cancel a
+ * third-year's classes just because the profile is blank).
  */
 
 export type Level = 'UG' | 'PG';
@@ -119,17 +120,37 @@ export function studentCohortFromProfile(profile?: {
   return { semester, level };
 }
 
-/** Whether a calendar entry with this title applies to the student. */
-export function entryAppliesToStudent(
-  entry: { title: string },
-  student?: StudentCohort | null
-): boolean {
-  if (!student || student.semester === null) return true;
+/**
+ * How an entry relates to the student:
+ *  - 'everyone': names no group
+ *  - 'yours':    names the student's group
+ *  - 'others':   names only other groups
+ *  - 'unknown':  names groups, but the student's semester is not set
+ */
+export type CohortMatch = 'everyone' | 'yours' | 'others' | 'unknown';
+
+export function cohortMatch(entry: { title: string }, student?: StudentCohort | null): CohortMatch {
   const groups = parseCohortGroups(entry.title);
-  if (!groups) return true;
-  return groups.some(
+  if (!groups) return 'everyone';
+  if (!student || student.semester === null) return 'unknown';
+  const mine = groups.some(
     g =>
       g.semester === student.semester &&
       (g.level === null || student.level === null || g.level === student.level)
   );
+  return mine ? 'yours' : 'others';
+}
+
+/** Whether a calendar entry changes this student's schedule. */
+export function entryAppliesToStudent(
+  entry: { title: string },
+  student?: StudentCohort | null
+): boolean {
+  const m = cohortMatch(entry, student);
+  return m === 'everyone' || m === 'yours';
+}
+
+/** Whether any entry names a group, i.e. the student's semester matters. */
+export function calendarNamesGroups(entries: Array<{ title: string }>): boolean {
+  return entries.some(e => parseCohortGroups(e.title) !== null);
 }

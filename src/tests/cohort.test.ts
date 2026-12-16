@@ -3,6 +3,8 @@ import {
   parseCohortGroups,
   studentCohortFromProfile,
   entryAppliesToStudent,
+  cohortMatch,
+  calendarNamesGroups,
   StudentCohort,
 } from '../core/cohort';
 import { getScheduleForDate } from '../core/scheduleEngine';
@@ -76,9 +78,20 @@ describe('Which events apply to a student', () => {
     expect(applies('Classes for UG-S3, S5 and PG S3', sem(5, 'PG'))).toBe(false);
   });
 
-  it('applies everything when the semester is not set', () => {
-    expect(applies('Commencement of vacation for First Years', sem(null))).toBe(true);
-    expect(entryAppliesToStudent({ title: 'Vacation for First Years' }, null)).toBe(true);
+  it('does not apply group events until the semester is set (found on a real phone)', () => {
+    expect(applies('Commencement of vacation for First Years', sem(null))).toBe(false);
+    expect(entryAppliesToStudent({ title: 'Vacation for First Years' }, null)).toBe(false);
+    expect(cohortMatch({ title: 'Vacation for First Years' }, sem(null))).toBe('unknown');
+    // Events for everyone still apply.
+    expect(applies('Christmas (Holiday)', sem(null))).toBe(true);
+    expect(cohortMatch({ title: 'Christmas (Holiday)' }, null)).toBe('everyone');
+  });
+
+  it('names the match for the screens', () => {
+    expect(cohortMatch({ title: 'Vacation for First Years' }, sem(1))).toBe('yours');
+    expect(cohortMatch({ title: 'Vacation for First Years' }, sem(5))).toBe('others');
+    expect(calendarNamesGroups([{ title: 'Holiday' }])).toBe(false);
+    expect(calendarNamesGroups([{ title: 'Holiday' }, { title: 'Exam for UG-S1' }])).toBe(true);
   });
 
   it('reads the student from their profile', () => {
@@ -125,8 +138,11 @@ describe('Schedule with events for other groups', () => {
     expect(run('2026-12-18', sem(1)).examTitle).toBe('End Semester Exam for UG-S1 and PG S1');
   });
 
-  it('events for everyone and an unknown student behave as before', () => {
+  it('with no semester set, keeps classes on a group-only vacation; holidays for everyone still apply', () => {
     expect(run('2026-12-25', sem(5)).isHoliday).toBe(true);
-    expect(run('2026-12-17').isVacation).toBe(true);
+    expect(run('2026-12-25').isHoliday).toBe(true);
+    const day = run('2026-12-17', sem(null));
+    expect(day.isVacation).toBe(false);
+    expect(day.classes.length).toBeGreaterThan(0);
   });
 });

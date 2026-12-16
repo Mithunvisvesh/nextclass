@@ -78,11 +78,15 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
   },
+  // Wraps: on narrow phones the label and the times ran into each other.
   pill: {
     flex: 1,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    columnGap: 8,
+    rowGap: 2,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
@@ -91,6 +95,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   left: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

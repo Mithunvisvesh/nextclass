@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useMobileSchedule } from '../../context/MobileScheduleContext';
+import { SemesterPrompt } from '../components/SemesterPrompt';
 import { TermNotice } from '../components/TermNotice';
 import { useTheme } from '../../theme/theme';
 import { ClassCard } from '../components/ClassCard';
@@ -186,6 +187,8 @@ export const TodayScreen: React.FC = () => {
         </View>
 
         {/* Missing Academic Calendar Banner */}
+        <SemesterPrompt />
+
         {calendar.entries.length === 0 && (
           <View style={[styles.calMissingCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <CalendarCheck size={20} color={colors.primary} />
