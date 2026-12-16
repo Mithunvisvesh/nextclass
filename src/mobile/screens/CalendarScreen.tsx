@@ -425,7 +425,9 @@ export const CalendarScreen: React.FC = () => {
                 {scheduleForSelected.vacationTitle || 'Vacation Period'}
               </Text>
               <Text style={[styles.holidayBoxSub, { color: colors.successTextMuted }]}>
-                No academic classes during this break.
+                {scheduleForSelected.vacationEndDate
+                  ? `No classes until it ends on ${formatDatePretty(scheduleForSelected.vacationEndDate)}.`
+                  : 'No academic classes during this break.'}
               </Text>
             </View>
           </View>
@@ -488,7 +490,6 @@ export const CalendarScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowReviewModal(false)}
         hasExistingEntries={calendar.entries.length > 0}
-        student={studentCohort}
         onConfirm={async (newEntries, mode, teachingPeriod) => {
           await importCalendarEntries(newEntries, mode, teachingPeriod);
           setShowReviewModal(false);

@@ -94,11 +94,14 @@ describe('Golden: reference academic calendar PDF', () => {
     }
   });
 
-  it('C7: vacation rows stay single-date — the PDF gives no end date and none is invented', () => {
-    for (const v of res.entries.filter(e => e.type === 'vacation')) {
-      expect(v.startDate).toBeUndefined();
-      expect(v.endDate).toBeUndefined();
-    }
+  it('C7: "Commencement of vacation" runs until the day before the next term, from the printed note', () => {
+    // Dec page: "Note: Commencement of AY 2026-27 Even : 4th Jan 2027".
+    // The first build kept these as one-day rows, so a 5th-semester student
+    // saw classes from 11 Dec on (found on a real phone).
+    const vac = res.entries
+      .filter(e => e.type === 'vacation')
+      .map(e => `${e.startDate}..${e.endDate}`);
+    expect(vac).toEqual(['2026-12-10..2027-01-03', '2026-12-17..2027-01-03']);
   });
 
   it('C8: every entry is a real date inside the printed semester', () => {
@@ -168,10 +171,12 @@ describe('Calendar import rejects documents without date rows', () => {
 });
 
 describe('Teaching period suggestions from the reference calendar', () => {
-  it('C10: offers the printed commencement and both cohort-specific last instruction days', () => {
+  it('C10: offers each group\'s printed first day and both cohort-specific last instruction days', () => {
     const res = parseAcademicCalendar(fs.readFileSync(calendarPdfPath));
     const s = suggestTeachingPeriod(res.entries);
-    expect(s.startCandidates.map(c => c.date)).toEqual(['2026-07-08']);
+    // Higher semesters' classes, then the 2026 admission's programme start
+    // for PG-S1 and UG-S1.
+    expect(s.startCandidates.map(c => c.date)).toEqual(['2026-07-08', '2026-07-13', '2026-07-15']);
     expect(s.endCandidates.map(c => c.date)).toEqual(['2026-11-13', '2026-11-20']);
     expect(s.endCandidates[0].title).toContain('UG-S3');
     expect(s.endCandidates[1].title).toContain('UG-S1');

@@ -2,6 +2,7 @@ import { WeeklyTimetable, TimetableClass, DayOfWeek, ClassType, ElectiveOption }
 import { AcademicCalendar, CalendarEntry, CalendarEntryType } from '../types/calendar';
 import { DateOverride, OverrideType } from '../types/override';
 import { isValidIsoDateString, isValidTimeString, parseTimeToMinutes } from './timeUtils';
+import { closeOpenVacations } from './term';
 
 const VALID_DAYS: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const VALID_TYPES: ClassType[] = ['lecture', 'lab', 'tutorial', 'activity', 'counselling', 'other'];
@@ -195,7 +196,9 @@ export function validateCalendar(data: any): ValidationResult<AcademicCalendar> 
     data: {
       id: String(data.id || 'imported-calendar'),
       name: String(data.name || 'Imported Calendar'),
-      entries: validEntries,
+      // Calendars saved before vacations were read as ranges kept
+      // "Commencement of vacation" as a single day.
+      entries: closeOpenVacations(validEntries, null),
       ...(teachingPeriod ? { teachingPeriod } : {})
     },
     errors

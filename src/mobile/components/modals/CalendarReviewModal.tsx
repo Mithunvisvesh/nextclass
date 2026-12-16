@@ -14,7 +14,6 @@ import { useTheme } from '../../../theme/theme';
 import { CalendarEntry, CalendarEntryType, TeachingPeriod } from '../../../types/calendar';
 import { ParsedCalendarResult, suggestTeachingPeriod } from '../../../services/pdf/calendarParser';
 import { isValidIsoDateString } from '../../../core/timeUtils';
-import { StudentCohort, entryAppliesToStudent } from '../../../core/cohort';
 import {
   Check,
   X,
@@ -38,9 +37,6 @@ interface CalendarReviewModalProps {
     teachingPeriod?: TeachingPeriod
   ) => Promise<void>;
   hasExistingEntries: boolean;
-  /** The student's group, to pick their own first/last day of classes when
-   *  the calendar lists one per group. */
-  student?: StudentCohort | null;
 }
 
 export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
@@ -49,7 +45,6 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
   onClose,
   onConfirm,
   hasExistingEntries,
-  student,
 }) => {
   const { colors } = useTheme();
 
@@ -68,11 +63,11 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
     if (parsedResult) {
       setEntries(parsedResult.entries);
       setEndDrafts(parsedResult.entries.map(e => e.endDate || ''));
-      // Pre-select only when the calendar is unambiguous for this student:
-      // "Last Instruction Day for UG-S1" is ignored for a 5th-semester student.
-      const s = suggestTeachingPeriod(
-        parsedResult.entries.filter(e => entryAppliesToStudent(e, student))
-      );
+      // Pre-select only when the calendar has one choice for everyone. When
+      // it lists dates per group, nothing is stored: the app then takes the
+      // student's own dates from the calendar, following any later change of
+      // semester (a stored pick would stay on the old semester's dates).
+      const s = suggestTeachingPeriod(parsedResult.entries);
       setTermStart(s.startCandidates.length === 1 ? s.startCandidates[0].date : undefined);
       setTermEnd(s.endCandidates.length === 1 ? s.endCandidates[0].date : undefined);
     }

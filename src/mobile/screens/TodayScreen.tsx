@@ -75,6 +75,7 @@ export const TodayScreen: React.FC = () => {
     holidayTitle,
     isVacation,
     vacationTitle,
+    vacationEndDate,
     isSpecialTimetable,
     specialTimetableNote,
     appliedOverrides,
@@ -230,7 +231,9 @@ export const TodayScreen: React.FC = () => {
               {vacationTitle || 'Vacation Period'}
             </Text>
             <Text style={[styles.holidaySub, { color: colors.successTextMuted }]}>
-              No academic classes during this break. Enjoy your time off!
+              {vacationEndDate
+                ? `No classes until it ends on ${formatDatePretty(vacationEndDate)}. Enjoy your time off!`
+                : 'No academic classes during this break. Enjoy your time off!'}
             </Text>
           </View>
         ) : isSpecialTimetable ? (
@@ -484,7 +487,9 @@ export const TodayScreen: React.FC = () => {
             <View style={styles.tomorrowHoliday}>
               <PartyPopper size={16} color={colors.success} />
               <Text style={[styles.tomorrowHolidayText, { color: colors.success }]}>
-                Vacation: {tomorrowSchedule.vacationTitle || 'Term break'}
+                {/vacation/i.test(tomorrowSchedule.vacationTitle || '')
+                  ? tomorrowSchedule.vacationTitle
+                  : `Vacation: ${tomorrowSchedule.vacationTitle || 'Term break'}`}
               </Text>
             </View>
           ) : (
@@ -520,7 +525,6 @@ export const TodayScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowCalendarReview(false)}
         hasExistingEntries={calendar.entries.length > 0}
-        student={studentCohort}
         onConfirm={async (newEntries, mode, teachingPeriod) => {
           await importCalendarEntries(newEntries, mode, teachingPeriod);
           setShowCalendarReview(false);

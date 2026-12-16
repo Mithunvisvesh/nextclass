@@ -118,7 +118,7 @@ export const TomorrowScreen: React.FC = () => {
         <View style={[styles.holidayCard, { backgroundColor: colors.successLight, borderColor: colors.successBorder }]}>
           <PartyPopper size={32} color={colors.success} />
           <Text style={[styles.holidayTitle, { color: colors.successText }]}>
-            Vacation: {vacationTitle || 'Term Break'}
+            {/vacation/i.test(vacationTitle || '') ? vacationTitle : `Vacation: ${vacationTitle || 'Term Break'}`}
           </Text>
           <Text style={[styles.holidaySub, { color: colors.successTextMuted }]}>
             No academic sessions during this break.

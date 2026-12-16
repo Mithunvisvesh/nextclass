@@ -24,7 +24,6 @@ import {
 import { DropdownSelect, DropdownOption } from '../components/common/DropdownSelect';
 import { pickAndParseTimetable, pickAndParseCalendar } from '../../services/pdf/fileImportService';
 import { TimetableReviewModal } from '../components/modals/TimetableReviewModal';
-import { studentCohortFromProfile } from '../../core/cohort';
 import {
   DEPARTMENT_OPTIONS,
   SEMESTER_OPTIONS,
@@ -300,7 +299,6 @@ export const OnboardingScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowCalendarReview(false)}
         hasExistingEntries={false}
-        student={studentCohortFromProfile({ semester, course: department, department })}
         onConfirm={async (entries, _mode, teachingPeriod) => {
           await completeOnboarding(getProfilePayload());
           await importCalendarEntries(entries, 'replace', teachingPeriod);

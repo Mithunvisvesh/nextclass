@@ -8,6 +8,7 @@ import {
   getCurrentTimeIso 
 } from './timeUtils';
 import { StudentCohort, entryAppliesToStudent } from './cohort';
+import { effectiveTeachingPeriod } from './term';
 
 /**
  * True when a calendar entry is in effect on `date`.
@@ -74,7 +75,10 @@ export function getScheduleForDate(
   // Teaching period: outside it the weekly timetable (and any calendar or
   // user source-day directive, which only re-maps that timetable) is not
   // used. Extra classes the student added are still shown.
-  const term = calendar?.teachingPeriod;
+  // The period the student set, otherwise their group's first and last day
+  // of classes from the calendar (found on a real phone: with none set,
+  // classes showed through exams and the vacation).
+  const term = effectiveTeachingPeriod(calendar, student)?.period;
   let isOutsideTeachingPeriod = false;
   let teachingPeriodNote: string | undefined;
   if (term && term.start && term.end && term.start <= term.end) {
@@ -90,7 +94,13 @@ export function getScheduleForDate(
   const isHoliday = !!holidayEntry;
   const holidayTitle = holidayEntry?.title;
   const isVacation = !!vacationEntry;
-  const vacationTitle = vacationEntry?.title;
+  // "Commencement of vacation for X" names the first day; on any day of the
+  // break it reads as "Vacation for X".
+  const vacationTitle = vacationEntry?.title
+    .replace(/^\s*commencement\s+of\s+(?:the\s+)?/i, '')
+    .replace(/^./, c => c.toUpperCase());
+  const vacationEndDate =
+    vacationEntry?.endDate && vacationEntry.endDate > date ? vacationEntry.endDate : undefined;
 
   // 2. Determine Effective Source Day
   // Priority: User date-specific source_day override > Calendar special timetable > actual natural day
@@ -387,6 +397,7 @@ export function getScheduleForDate(
     holidayTitle,
     isVacation,
     vacationTitle,
+    vacationEndDate,
     isOutsideTeachingPeriod,
     teachingPeriodNote,
     examTitle: examEntry?.title,

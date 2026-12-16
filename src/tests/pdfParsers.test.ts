@@ -614,16 +614,16 @@ describe('PDF Parsers & Domain Extraction', () => {
         expect(res.entries.length).toBeGreaterThan(30);
       });
 
-      it('B2.8: keeps the reference PDF vacation row single-date (source provides no end date)', () => {
+      it('B2.8: ends the reference PDF vacations the day before the next term the PDF prints', () => {
         const buf = fs.readFileSync(calendarPdfPath);
         const res = parseAcademicCalendar(buf);
         const vacations = res.entries.filter(e => e.type === 'vacation');
         expect(vacations.length).toBeGreaterThan(0);
-        // The reference calendar only says "Commencement of vacation..." —
-        // end dates must never be invented.
+        // "Commencement of vacation..." + the note "Commencement of AY
+        // 2026-27 Even : 4th Jan 2027" → each vacation ends on 3 Jan.
         for (const v of vacations) {
-          expect(v.endDate).toBeUndefined();
-          expect(v.startDate).toBeUndefined();
+          expect(v.endDate).toBe('2027-01-03');
+          expect(v.startDate).toBe(v.date);
           expect(v.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         }
       });

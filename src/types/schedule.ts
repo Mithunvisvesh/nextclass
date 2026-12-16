@@ -34,6 +34,8 @@ export interface DailySchedule {
   holidayTitle?: string;
   isVacation: boolean;
   vacationTitle?: string;
+  /** Last day of the vacation, when it runs past this date. */
+  vacationEndDate?: string;
   /** True when the calendar has a teaching period and this date is outside it. */
   isOutsideTeachingPeriod: boolean;
   /** e.g. "Classes ended on 2026-11-13" (only when outside the teaching period). */

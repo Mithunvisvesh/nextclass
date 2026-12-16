@@ -2,6 +2,7 @@ import { CalendarEntry, CalendarEntryType } from '../../types/calendar';
 import { DayOfWeek } from '../../types/timetable';
 import { extractPdfText, ExtractedPdf, PositionedText } from './pdfExtractor';
 import { isValidIsoDateString } from '../../core/timeUtils';
+import { teachingPeriodCandidates, closeOpenVacations } from '../../core/term';
 
 export interface ParsedCalendarResult {
   success: boolean;
@@ -445,7 +446,7 @@ export function parseAcademicCalendar(
     }
     return {
       success: rowEntries.length > 0,
-      entries: rowEntries,
+      entries: closeOpenVacations(rowEntries, findNextTermStart(lines, currentYear)),
       metadata,
       warnings,
       rawLineCount: lines.length,
@@ -579,10 +580,23 @@ export function suggestTeachingPeriod(entries: Array<Pick<CalendarEntry, 'date' 
   startCandidates: Array<{ date: string; title: string }>;
   endCandidates: Array<{ date: string; title: string }>;
 } {
-  const pick = (re: RegExp) =>
-    entries.filter(e => re.test(e.title)).map(e => ({ date: e.date, title: e.title }));
-  return {
-    startCandidates: pick(/commencement\s+of\s+classes|classes\s+(?:commence|begin|start)|first\s+(?:instruction|instructional)\s+day/i),
-    endCandidates: pick(/last\s+(?:instruction|instructional|teaching|working)\s+day|last\s+day\s+of\s+classes/i),
-  };
+  return teachingPeriodCandidates(entries);
 }
+
+/**
+ * Start of the next term from a note such as
+ * "Note: Commencement of AY 2026-27 Even : 4th Jan 2027". Null when absent.
+ */
+export function findNextTermStart(lines: string[], currentYear: number): string | null {
+  const text = lines.join(' ').replace(/\s+/g, ' ');
+  const m = text.match(
+    /commencement\s+of\s+(?:the\s+)?(?:AY|academic\s+year|next\s+semester|even\s+semester|odd\s+semester)\b[^:]{0,30}:\s*(\d{1,2})\s*(?:st|nd|rd|th)?\s*([A-Za-z]{3,9})\.?,?\s*(\d{4})?/i
+  );
+  if (!m) return null;
+  const month = MONTH_NAMES[m[2].slice(0, 3).toLowerCase()];
+  if (!month) return null;
+  const year = m[3] ? Number(m[3]) : Number(month) < 6 ? currentYear + 1 : currentYear;
+  const iso = `${year}-${month}-${m[1].padStart(2, '0')}`;
+  return isValidIsoDateString(iso) ? iso : null;
+}
+

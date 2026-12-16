@@ -5,6 +5,7 @@ import { useTheme } from '../../theme/theme';
 import { useMobileSchedule } from '../../context/MobileScheduleContext';
 import { FieldErrors, validateVacationRange } from '../../core/formValidation';
 import { formatDateShort } from '../../core/timeUtils';
+import { effectiveTeachingPeriod } from '../../core/term';
 
 /**
  * Shows and edits the calendar's teaching period (first and last day of
@@ -12,8 +13,11 @@ import { formatDateShort } from '../../core/timeUtils';
  */
 export const TeachingPeriodCard: React.FC = () => {
   const { colors } = useTheme();
-  const { calendar, setTeachingPeriod } = useMobileSchedule();
-  const period = calendar.teachingPeriod;
+  const { calendar, setTeachingPeriod, studentCohort } = useMobileSchedule();
+  // The period the student set, otherwise their group's dates from the calendar.
+  const effective = effectiveTeachingPeriod(calendar, studentCohort);
+  const period = effective?.period;
+  const fromCalendar = effective?.source === 'calendar';
 
   const [editing, setEditing] = useState(false);
   const [start, setStart] = useState('');
@@ -71,6 +75,7 @@ export const TeachingPeriodCard: React.FC = () => {
             {period
               ? `${formatDateShort(period.start)} – ${formatDateShort(period.end)}, ${period.end.slice(0, 4)}`
               : 'Not set — classes show on every date'}
+            {fromCalendar ? ' · from your calendar' : ''}
           </Text>
         </View>
         {!editing && (
@@ -110,7 +115,7 @@ export const TeachingPeriodCard: React.FC = () => {
           {errors.endDate ? <Text style={[styles.error, { color: colors.danger }]}>{errors.endDate}</Text> : null}
 
           <View style={styles.actions}>
-            {period ? (
+            {period && !fromCalendar ? (
               <TouchableOpacity onPress={clear} style={styles.secondaryBtn} accessibilityRole="button">
                 <Text style={[styles.link, { color: colors.danger }]}>Remove</Text>
               </TouchableOpacity>
