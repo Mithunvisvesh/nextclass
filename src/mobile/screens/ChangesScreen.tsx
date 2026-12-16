@@ -124,39 +124,32 @@ export const ChangesScreen: React.FC = () => {
               ? timetable.classes.find(c => c.id === ov.swapWithClassId)
               : undefined;
 
-            let badgeColor = '#2563EB';
-            let badgeBg = '#DBEAFE';
+            let tone = colors.tones.blue;
             let badgeLabel = 'Override';
             let Icon = Sparkles;
 
             if (ov.type === 'cancel') {
-              badgeColor = '#DC2626';
-              badgeBg = '#FEE2E2';
+              tone = colors.tones.red;
               badgeLabel = 'Cancelled';
               Icon = Ban;
             } else if (ov.type === 'swap') {
-              badgeColor = '#4F46E5';
-              badgeBg = '#E0E7FF';
+              tone = colors.tones.indigo;
               badgeLabel = 'Swapped';
               Icon = ArrowLeftRight;
             } else if (ov.type === 'room_change') {
-              badgeColor = '#D97706';
-              badgeBg = '#FEF3C7';
+              tone = colors.tones.amber;
               badgeLabel = 'Room Change';
               Icon = MapPin;
             } else if (ov.type === 'time_change') {
-              badgeColor = '#0891B2';
-              badgeBg = '#CFFAFE';
+              tone = colors.tones.cyan;
               badgeLabel = 'Time Change';
               Icon = Clock;
             } else if (ov.type === 'extra') {
-              badgeColor = '#059669';
-              badgeBg = '#D1FAE5';
+              tone = colors.tones.green;
               badgeLabel = 'Extra Class';
               Icon = Plus;
             } else if (ov.type === 'source_day') {
-              badgeColor = '#7C3AED';
-              badgeBg = '#EDE9FE';
+              tone = colors.tones.purple;
               badgeLabel = 'Day Order Shift';
               Icon = Calendar;
             }
@@ -170,9 +163,9 @@ export const ChangesScreen: React.FC = () => {
                 ]}
               >
                 <View style={styles.cardTop}>
-                  <View style={[styles.typeBadge, { backgroundColor: badgeBg }]}>
-                    <Icon size={12} color={badgeColor} />
-                    <Text style={[styles.typeBadgeText, { color: badgeColor }]}>
+                  <View style={[styles.typeBadge, { backgroundColor: tone.bg }]}>
+                    <Icon size={12} color={tone.accent} />
+                    <Text style={[styles.typeBadgeText, { color: tone.accent }]}>
                       {badgeLabel}
                     </Text>
                   </View>
@@ -194,7 +187,7 @@ export const ChangesScreen: React.FC = () => {
                       onPress={() => handleDelete(ov.id)}
                       style={styles.iconBtn}
                     >
-                      <Trash2 size={15} color="#DC2626" />
+                      <Trash2 size={15} color={colors.danger} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -221,7 +214,7 @@ export const ChangesScreen: React.FC = () => {
                       <Text style={[styles.mainDescription, { color: colors.text }]}>
                         {targetClass.courseName} ({targetClass.courseCode}) ⇄ {swapClass.courseName} ({swapClass.courseCode})
                       </Text>
-                      <Text style={[styles.subDescription, { color: '#4F46E5' }]}>
+                      <Text style={[styles.subDescription, { color: colors.tones.indigo.accent }]}>
                         Time slots exchanged: {targetClass.startTime}–{targetClass.endTime} ⇄ {swapClass.startTime}–{swapClass.endTime}
                       </Text>
                     </View>
@@ -231,17 +224,17 @@ export const ChangesScreen: React.FC = () => {
                         {targetClass.courseName} ({targetClass.courseCode})
                       </Text>
                       {ov.type === 'cancel' && (
-                        <Text style={[styles.subDescription, { color: '#DC2626' }]}>
+                        <Text style={[styles.subDescription, { color: colors.tones.red.accent }]}>
                           Scheduled at {formatTime12Hour(targetClass.startTime)} – Class is CANCELLED for this date.
                         </Text>
                       )}
                       {ov.type === 'room_change' && (
-                        <Text style={[styles.subDescription, { color: '#D97706' }]}>
+                        <Text style={[styles.subDescription, { color: colors.tones.amber.accent }]}>
                           Relocated: Room {targetClass.room} ➔ {ov.overrideData?.room}
                         </Text>
                       )}
                       {ov.type === 'time_change' && (
-                        <Text style={[styles.subDescription, { color: '#0891B2' }]}>
+                        <Text style={[styles.subDescription, { color: colors.tones.cyan.accent }]}>
                           Rescheduled: {targetClass.startTime} ➔ {ov.overrideData?.startTime} – {ov.overrideData?.endTime}
                         </Text>
                       )}

@@ -1,5 +1,16 @@
 import React, { createContext, useContext } from 'react';
 
+/** A colour family for badges, chips and notices: soft background, border,
+ *  accent (icons, accent text) and strong text readable on the background. */
+export interface Tone {
+  bg: string;
+  border: string;
+  accent: string;
+  text: string;
+}
+
+export type ToneName = 'blue' | 'red' | 'indigo' | 'amber' | 'cyan' | 'green' | 'purple';
+
 export interface AppThemeColors {
   isDark: boolean;
   background: string;
@@ -36,6 +47,7 @@ export interface AppThemeColors {
   tabBar: string;
   tabBarBorder: string;
   badgeBg: string;
+  tones: Record<ToneName, Tone>;
 }
 
 export const lightTheme: AppThemeColors = {
@@ -73,7 +85,16 @@ export const lightTheme: AppThemeColors = {
   overrideLight: '#EEF2FF',
   tabBar: '#FFFFFF',
   tabBarBorder: '#E2E8F0',
-  badgeBg: '#F1F5F9'
+  badgeBg: '#F1F5F9',
+  tones: {
+    blue: { bg: '#DBEAFE', border: '#93C5FD', accent: '#2563EB', text: '#1E40AF' },
+    red: { bg: '#FEE2E2', border: '#FECACA', accent: '#DC2626', text: '#B91C1C' },
+    indigo: { bg: '#E0E7FF', border: '#A5B4FC', accent: '#4F46E5', text: '#3730A3' },
+    amber: { bg: '#FEF3C7', border: '#FCD34D', accent: '#D97706', text: '#92400E' },
+    cyan: { bg: '#CFFAFE', border: '#67E8F9', accent: '#0891B2', text: '#155E75' },
+    green: { bg: '#D1FAE5', border: '#6EE7B7', accent: '#059669', text: '#065F46' },
+    purple: { bg: '#EDE9FE', border: '#C4B5FD', accent: '#7C3AED', text: '#5B21B6' },
+  },
 };
 
 export const darkTheme: AppThemeColors = {
@@ -111,7 +132,16 @@ export const darkTheme: AppThemeColors = {
   overrideLight: '#1E1B4B',
   tabBar: '#111827',
   tabBarBorder: '#1F2937',
-  badgeBg: '#1E293B'
+  badgeBg: '#1E293B',
+  tones: {
+    blue: { bg: '#172554', border: '#1E40AF', accent: '#60A5FA', text: '#BFDBFE' },
+    red: { bg: '#450A0A', border: '#991B1B', accent: '#F87171', text: '#FECACA' },
+    indigo: { bg: '#1E1B4B', border: '#3730A3', accent: '#818CF8', text: '#C7D2FE' },
+    amber: { bg: '#451A03', border: '#92400E', accent: '#FBBF24', text: '#FDE68A' },
+    cyan: { bg: '#083344', border: '#155E75', accent: '#22D3EE', text: '#A5F3FC' },
+    green: { bg: '#064E3B', border: '#047857', accent: '#34D399', text: '#A7F3D0' },
+    purple: { bg: '#2E1065', border: '#5B21B6', accent: '#A78BFA', text: '#DDD6FE' },
+  },
 };
 
 export const ThemeContext = createContext<{ colors: AppThemeColors; isDark: boolean }>({

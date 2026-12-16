@@ -122,8 +122,8 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
 
         {/* Importer warnings (e.g. elective placeholders that need a choice) */}
         {parsedResult.warnings.length > 0 && (
-          <View style={[styles.warningBanner, { borderColor: '#F59E0B' }]}>
-            <AlertTriangle size={16} color="#D97706" />
+          <View style={[styles.warningBanner, { borderColor: colors.warning }]}>
+            <AlertTriangle size={16} color={colors.warning} />
             <View style={{ flex: 1 }}>
               {parsedResult.warnings.map((w, i) => (
                 <Text key={i} style={[styles.bannerText, { color: colors.text }]}>
@@ -163,19 +163,19 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
                           styles.typeBadge,
                           {
                             backgroundColor:
-                              item.type === 'lab' ? '#FEF3C7' : colors.surfaceVariant,
+                              item.type === 'lab' ? colors.tones.amber.bg : colors.surfaceVariant,
                           },
                         ]}
                       >
                         {item.type === 'lab' ? (
-                          <FlaskConical size={11} color="#D97706" />
+                          <FlaskConical size={11} color={colors.tones.amber.accent} />
                         ) : (
                           <BookOpen size={11} color={colors.textSecondary} />
                         )}
                         <Text
                           style={[
                             styles.typeText,
-                            { color: item.type === 'lab' ? '#B45309' : colors.textSecondary },
+                            { color: item.type === 'lab' ? colors.tones.amber.text : colors.textSecondary },
                           ]}
                         >
                           {item.type.toUpperCase()}
@@ -186,7 +186,7 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
                         style={styles.deleteBtn}
                         accessibilityLabel="Delete item"
                       >
-                        <Trash2 size={16} color="#EF4444" />
+                        <Trash2 size={16} color={colors.danger} />
                       </TouchableOpacity>
                     </View>
 
@@ -248,7 +248,7 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
           <View style={styles.promptOverlay}>
             <View style={[styles.promptCard, { backgroundColor: colors.surface }]}>
               <View style={styles.promptHeader}>
-                <AlertTriangle size={24} color="#D97706" />
+                <AlertTriangle size={24} color={colors.warning} />
                 <Text style={[styles.promptTitle, { color: colors.text }]}>Save Timetable</Text>
               </View>
               <Text style={[styles.promptDesc, { color: colors.textSecondary }]}>
@@ -263,7 +263,7 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
                 <Text style={styles.promptActionText}>Replace Existing Timetable</Text>
               </TouchableOpacity>
               {replaceOrphansChangeCount > 0 && (
-                <Text style={[styles.promptWarn, { color: '#B45309' }]}>
+                <Text style={[styles.promptWarn, { color: colors.warningText }]}>
                   Replacing will stop {replaceOrphansChangeCount} saved schedule change
                   {replaceOrphansChangeCount === 1 ? '' : 's'} (cancellations, room or time changes, swaps)
                   from applying, because they belong to the classes being replaced. Choose Add / Merge to keep them.

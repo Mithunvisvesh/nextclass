@@ -325,10 +325,10 @@ export const ClassModal: React.FC<ClassModalProps> = ({
             {initialData && onDelete ? (
               <TouchableOpacity
                 accessibilityRole="button" accessibilityLabel="Delete class"
-                style={[styles.deleteBtn, { backgroundColor: '#FEE2E2' }]}
+                style={[styles.deleteBtn, { backgroundColor: colors.tones.red.bg }]}
                 onPress={handleDelete}
               >
-                <Trash2 size={18} color="#DC2626" />
+                <Trash2 size={18} color={colors.danger} />
               </TouchableOpacity>
             ) : null}
 

@@ -257,7 +257,7 @@ export const OnboardingScreen: React.FC = () => {
             disabled={isParsing || isSubmitting}
             activeOpacity={0.7}
           >
-            <View style={[styles.optionIconWrap, { backgroundColor: '#EFF6FF' }]}>
+            <View style={[styles.optionIconWrap, { backgroundColor: colors.primaryLight }]}>
               <FileText size={20} color={colors.primary} />
             </View>
             <View style={styles.optionContent}>
@@ -276,8 +276,8 @@ export const OnboardingScreen: React.FC = () => {
             disabled={isParsing || isSubmitting}
             activeOpacity={0.7}
           >
-            <View style={[styles.optionIconWrap, { backgroundColor: '#ECFDF5' }]}>
-              <CalendarCheck size={20} color="#059669" />
+            <View style={[styles.optionIconWrap, { backgroundColor: colors.successLight }]}>
+              <CalendarCheck size={20} color={colors.success} />
             </View>
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>Import Academic Calendar PDF</Text>
@@ -295,7 +295,7 @@ export const OnboardingScreen: React.FC = () => {
             disabled={isParsing || isSubmitting}
             activeOpacity={0.7}
           >
-            <View style={[styles.optionIconWrap, { backgroundColor: '#F3F4F6' }]}>
+            <View style={[styles.optionIconWrap, { backgroundColor: colors.surfaceVariant }]}>
               <Edit3 size={20} color={colors.textSecondary} />
             </View>
             <View style={styles.optionContent}>

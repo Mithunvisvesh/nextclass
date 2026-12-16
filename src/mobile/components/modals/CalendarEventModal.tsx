@@ -279,13 +279,13 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
             {initialData && onDelete ? (
               <TouchableOpacity
                 accessibilityRole="button" accessibilityLabel="Delete event"
-                style={[styles.deleteBtn, { backgroundColor: '#FEE2E2' }]}
+                style={[styles.deleteBtn, { backgroundColor: colors.tones.red.bg }]}
                 onPress={() => {
                   onDelete(initialData.id);
                   onClose();
                 }}
               >
-                <Trash2 size={18} color="#DC2626" />
+                <Trash2 size={18} color={colors.danger} />
               </TouchableOpacity>
             ) : null}
 

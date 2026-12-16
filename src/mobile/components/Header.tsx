@@ -6,20 +6,17 @@ import { Clock, Sun, Moon, UserCheck } from 'lucide-react-native';
 export const Header: React.FC = () => {
   const { 
     theme, 
-    themePreference, 
     setThemePreference, 
     profile, 
     setActiveTab 
   } = useMobileSchedule();
 
+  // Flip to the opposite of what is on screen, so every tap visibly changes the
+  // theme. (It used to cycle light → dark → system; the "system" step showed
+  // no change when the phone was already dark, so the button looked broken.)
+  // "Follow system" stays available in Settings › Appearance.
   const toggleTheme = () => {
-    if (themePreference === 'light') {
-      setThemePreference('dark');
-    } else if (themePreference === 'dark') {
-      setThemePreference('system');
-    } else {
-      setThemePreference('light');
-    }
+    setThemePreference(theme.isDark ? 'light' : 'dark');
   };
 
   return (
@@ -45,7 +42,8 @@ export const Header: React.FC = () => {
         <TouchableOpacity 
           onPress={toggleTheme} 
           style={[styles.iconButton, { backgroundColor: theme.surfaceSubtle }]}
-          accessibilityLabel="Toggle Theme"
+          accessibilityRole="button"
+          accessibilityLabel={theme.isDark ? 'Switch to light theme' : 'Switch to dark theme'}
         >
           {theme.isDark ? (
             <Sun size={18} color={theme.warning} />

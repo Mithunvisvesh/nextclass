@@ -218,13 +218,13 @@ export const SettingsScreen: React.FC = () => {
         </Text>
 
         {isSimulationActive ? (
-          <View style={[styles.simActiveBox, { backgroundColor: '#FEF3C7', borderColor: '#FCD34D' }]}>
-            <Play size={16} color="#D97706" />
-            <Text style={[styles.simActiveText, { color: '#92400E' }]}>
+          <View style={[styles.simActiveBox, { backgroundColor: colors.warningLight, borderColor: colors.warningBorder }]}>
+            <Play size={16} color={colors.warning} />
+            <Text style={[styles.simActiveText, { color: colors.warningText }]}>
               Simulating {simulatedDate} at {simulatedTime}
             </Text>
-            <TouchableOpacity style={styles.clearSimBtn} onPress={clearSimulation}>
-              <Text style={styles.clearSimText}>Reset to Real Time</Text>
+            <TouchableOpacity style={[styles.clearSimBtn, { backgroundColor: colors.surface }]} onPress={clearSimulation}>
+              <Text style={[styles.clearSimText, { color: colors.warning }]}>Reset to Real Time</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -364,20 +364,20 @@ export const SettingsScreen: React.FC = () => {
       </View>
 
       {/* 6. Danger Zone */}
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: '#FECACA' }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.tones.red.border }]}>
         <View style={styles.cardHeader}>
-          <Trash2 size={20} color="#DC2626" />
-          <Text style={[styles.cardTitle, { color: '#DC2626' }]}>Clear Data</Text>
+          <Trash2 size={20} color={colors.danger} />
+          <Text style={[styles.cardTitle, { color: colors.danger }]}>Clear Data</Text>
         </View>
         <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>
           Clear all personal timetable slots and calendar entries in this workspace.
         </Text>
         <TouchableOpacity
-          style={[styles.dangerBtnFull, { backgroundColor: '#FEE2E2' }]}
+          style={[styles.dangerBtnFull, { backgroundColor: colors.tones.red.bg }]}
           onPress={handleResetData}
         >
-          <Trash2 size={16} color="#DC2626" />
-          <Text style={styles.dangerBtnText}>Reset Workspace to Empty</Text>
+          <Trash2 size={16} color={colors.danger} />
+          <Text style={[styles.dangerBtnText, { color: colors.danger }]}>Reset Workspace to Empty</Text>
         </TouchableOpacity>
       </View>
 
@@ -541,13 +541,11 @@ const styles = StyleSheet.create({
   clearSimBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    backgroundColor: '#FFFFFF',
     borderRadius: 6,
   },
   clearSimText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#D97706',
   },
   simInactiveText: {
     fontSize: 12,
@@ -630,7 +628,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   dangerBtnText: {
-    color: '#DC2626',
     fontSize: 13,
     fontWeight: '700',
   },

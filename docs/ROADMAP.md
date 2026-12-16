@@ -16,16 +16,18 @@ Goal: every current screen and import works correctly in both themes, on a real 
 
 | # | Item | What's wrong today | Done when |
 |---|------|--------------------|-----------|
-| 1.1 | Dark mode everywhere | About 150 colours are fixed to light-mode values across 16 files. The largest are the Changes screen (23), the calendar import review (20), Today (20), Settings (17), the class form (15), Calendar (12), the timetable import review (11) and Timetable (10). The holiday banners were fixed in Dec 2026; the rest still show light boxes on the dark background. | Every screen and modal is checked in light and dark. No colour hex values are left in `src/mobile` except in `theme.ts`. |
-| 1.2 | Theme button | Tapping it cycles light → dark → system. The "system" step shows no change when the phone is already dark, so the tap looks broken. | The current mode is visible (icon or label), or "system" moves to Settings and the button toggles only light and dark. |
+| 1.1 | Dark mode everywhere | **Done (Dec 2026).** Screens and modals now use theme colours. Added colour tones (blue, red, indigo, amber, cyan, green, purple) for badges and notices. What's left in `src/mobile` is intentional: class colour choices, shadows, and text on the blue Today card. The import review modals and onboarding were changed but not yet viewed in the app. | Import reviews and onboarding checked in both themes. |
+| 1.2 | Theme button | **Done (Dec 2026).** The header button now flips between light and dark, so every tap changes the screen. "Follow system" stays in Settings › Appearance. | — |
 | 1.3 | Import accuracy beyond one sample | Both parsers were tuned and tested on one calendar and one timetable (`docs/reference`). Other departments, semesters or years may lay their tables out differently. | Each parser is tested on at least 3–5 more real PDFs, each with a golden test like `calendarGolden.test.ts`. |
 | 1.4 | Small screens | On a 390px-wide phone, the Calendar screen's date heading wraps onto three lines beside the Import / Add / Simulate buttons. | Calendar, Today, Tomorrow and the modals have no awkward wrapping at 360–390px widths. |
 | 1.5 | Real Android check | The APK hasn't been checked on a real phone: file picker, storage after the app restarts, back button, keyboard over forms, text size. | One full pass on a real phone (onboarding → both imports → record changes → restart). Issues fixed. |
 | 1.6 | Old desktop view | `src/components/*` is a separate older UI ("Desktop View" toggle in `App.tsx`) with its own copy of forms like the change modal. Every fix has to be made twice or it drifts. | Decision: remove it, or make it share the mobile screens. |
 | 1.7 | APK size | 63.7 MB. | Size reduced (for example per-CPU builds) if that's easy without upgrading Expo SDK 52. |
 | 1.8 | Docs | The README doesn't describe the current app, landing page or release process. | README updated. |
+| 1.9 | Built-in sample data | The time simulator in Settings has "Quick Presets (CSE-C Schedule)" fixed to one section's timetable (Tue 08:30 Networks Lab, …). This breaks the rule against hard-coding one college. | Presets come from the student's own timetable (e.g. "first class tomorrow", "next lab"), or are removed. |
+| 1.10 | Forms on the web | In the web app, forms (e.g. Edit change) stretch across the whole browser window instead of staying inside the phone frame. | Forms stay inside the phone frame on the web; unchanged on Android. |
 
-Suggested order: 1.1 + 1.2 (one theme pass) → 1.4 → 1.6 decision → 1.5 on a real phone → 1.3 when more PDFs are available → 1.7, 1.8.
+Suggested order: ~~1.1 + 1.2~~ (done) → 1.4 + 1.10 (layout) → 1.9 → 1.6 decision → 1.5 on a real phone → 1.3 when more PDFs are available → 1.7, 1.8.
 
 **Needed from you:** more calendar and timetable PDFs (other departments, semesters or years) for 1.3. Also a decision on 1.6.
 

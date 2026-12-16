@@ -270,9 +270,9 @@ export const CalendarScreen: React.FC = () => {
 
               {/* Status Indicator Dots */}
               <View style={styles.dotRow}>
-                {isHoliday && <View style={[styles.dot, { backgroundColor: '#EF4444' }]} />}
-                {isSpecial && <View style={[styles.dot, { backgroundColor: '#F59E0B' }]} />}
-                {hasOverride && <View style={[styles.dot, { backgroundColor: '#3B82F6' }]} />}
+                {isHoliday && <View style={[styles.dot, { backgroundColor: colors.danger }]} />}
+                {isSpecial && <View style={[styles.dot, { backgroundColor: colors.warning }]} />}
+                {hasOverride && <View style={[styles.dot, { backgroundColor: colors.primary }]} />}
               </View>
             </TouchableOpacity>
           );
@@ -282,15 +282,15 @@ export const CalendarScreen: React.FC = () => {
       {/* Legend */}
       <View style={[styles.legend, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
         <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: '#EF4444' }]} />
+          <View style={[styles.dot, { backgroundColor: colors.danger }]} />
           <Text style={[styles.legendText, { color: colors.textSecondary }]}>Holiday</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: '#F59E0B' }]} />
+          <View style={[styles.dot, { backgroundColor: colors.warning }]} />
           <Text style={[styles.legendText, { color: colors.textSecondary }]}>Special Timetable</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: '#3B82F6' }]} />
+          <View style={[styles.dot, { backgroundColor: colors.primary }]} />
           <Text style={[styles.legendText, { color: colors.textSecondary }]}>Override Active</Text>
         </View>
       </View>
@@ -367,7 +367,7 @@ export const CalendarScreen: React.FC = () => {
                   onPress={() => deleteCalendarEntry(evt.id)}
                   accessibilityLabel="Delete event"
                 >
-                  <Trash2 size={15} color="#EF4444" />
+                  <Trash2 size={15} color={colors.danger} />
                 </TouchableOpacity>
               </View>
             ))}

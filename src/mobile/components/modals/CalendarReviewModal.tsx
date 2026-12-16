@@ -142,32 +142,32 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
     switch (type) {
       case 'special_timetable':
         return (
-          <View style={[styles.badge, { backgroundColor: '#FEF3C7' }]}>
-            <Sparkles size={12} color="#D97706" />
-            <Text style={[styles.badgeText, { color: '#B45309' }]}>
+          <View style={[styles.badge, { backgroundColor: colors.tones.amber.bg }]}>
+            <Sparkles size={12} color={colors.tones.amber.accent} />
+            <Text style={[styles.badgeText, { color: colors.tones.amber.text }]}>
               {sourceDay ? `${sourceDay} Timetable` : 'Special Timetable'}
             </Text>
           </View>
         );
       case 'holiday':
         return (
-          <View style={[styles.badge, { backgroundColor: '#ECFDF5' }]}>
-            <PartyPopper size={12} color="#059669" />
-            <Text style={[styles.badgeText, { color: '#047857' }]}>Holiday</Text>
+          <View style={[styles.badge, { backgroundColor: colors.tones.green.bg }]}>
+            <PartyPopper size={12} color={colors.tones.green.accent} />
+            <Text style={[styles.badgeText, { color: colors.tones.green.text }]}>Holiday</Text>
           </View>
         );
       case 'exam':
         return (
-          <View style={[styles.badge, { backgroundColor: '#FEE2E2' }]}>
-            <BookOpen size={12} color="#DC2626" />
-            <Text style={[styles.badgeText, { color: '#B91C1C' }]}>Exam</Text>
+          <View style={[styles.badge, { backgroundColor: colors.tones.red.bg }]}>
+            <BookOpen size={12} color={colors.tones.red.accent} />
+            <Text style={[styles.badgeText, { color: colors.tones.red.text }]}>Exam</Text>
           </View>
         );
       case 'vacation':
         return (
-          <View style={[styles.badge, { backgroundColor: '#E0E7FF' }]}>
-            <Sun size={12} color="#4F46E5" />
-            <Text style={[styles.badgeText, { color: '#3730A3' }]}>Vacation</Text>
+          <View style={[styles.badge, { backgroundColor: colors.tones.indigo.bg }]}>
+            <Sun size={12} color={colors.tones.indigo.accent} />
+            <Text style={[styles.badgeText, { color: colors.tones.indigo.text }]}>Vacation</Text>
           </View>
         );
       default:
@@ -273,7 +273,7 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
                   style={styles.deleteBtn}
                   accessibilityLabel="Delete event"
                 >
-                  <Trash2 size={16} color="#EF4444" />
+                  <Trash2 size={16} color={colors.danger} />
                 </TouchableOpacity>
               </View>
 
@@ -306,9 +306,9 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
               ) : null}
 
               {item.timetableSourceDay ? (
-                <View style={styles.specialNotice}>
-                  <Sparkles size={12} color="#D97706" />
-                  <Text style={styles.specialNoticeText}>
+                <View style={[styles.specialNotice, { backgroundColor: colors.warningLight }]}>
+                  <Sparkles size={12} color={colors.tones.amber.accent} />
+                  <Text style={[styles.specialNoticeText, { color: colors.warningText }]}>
                     Schedule Engine will run {item.timetableSourceDay} classes on this day
                   </Text>
                 </View>
@@ -341,7 +341,7 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
           <View style={styles.promptOverlay}>
             <View style={[styles.promptCard, { backgroundColor: colors.surface }]}>
               <View style={styles.promptHeader}>
-                <AlertTriangle size={24} color="#D97706" />
+                <AlertTriangle size={24} color={colors.warning} />
                 <Text style={[styles.promptTitle, { color: colors.text }]}>Save Academic Calendar</Text>
               </View>
               <Text style={[styles.promptDesc, { color: colors.textSecondary }]}>
@@ -473,13 +473,11 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    backgroundColor: '#FFFBEB',
     borderRadius: 6,
   },
   specialNoticeText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#B45309',
   },
   footer: {
     flexDirection: 'row',

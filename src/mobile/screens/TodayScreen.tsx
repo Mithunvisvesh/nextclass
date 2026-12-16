@@ -158,8 +158,8 @@ export const TodayScreen: React.FC = () => {
             <View style={styles.scheduleTypeRow}>
               {isSpecialTimetable ? (
                 <View style={styles.specialTag}>
-                  <Sparkles size={14} color="#D97706" />
-                  <Text style={styles.specialTagText}>
+                  <Sparkles size={14} color={colors.warning} />
+                  <Text style={[styles.specialTagText, { color: colors.warning }]}>
                     {specialTimetableNote || `Follows ${effectiveSourceDay} Schedule`}
                   </Text>
                 </View>
@@ -564,7 +564,6 @@ const styles = StyleSheet.create({
   specialTagText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#D97706',
   },
   overrideBadge: {
     flexDirection: 'row',
@@ -910,6 +909,5 @@ const styles = StyleSheet.create({
   tomorrowHolidayText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#059669',
   },
 });

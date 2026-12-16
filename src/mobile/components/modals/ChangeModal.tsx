@@ -288,7 +288,7 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
                       </TouchableOpacity>
                     ))
                 ) : (
-                  <Text style={[styles.warningText, { color: '#DC2626' }]}>
+                  <Text style={[styles.warningText, { color: colors.danger }]}>
                     No baseline classes found on {date}. If this date has no classes, you can add an Extra Class instead.
                   </Text>
                 )}
@@ -544,13 +544,13 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
             {initialData && onDelete ? (
               <TouchableOpacity
                 accessibilityRole="button" accessibilityLabel="Delete change"
-                style={[styles.deleteBtn, { backgroundColor: '#FEE2E2' }]}
+                style={[styles.deleteBtn, { backgroundColor: colors.tones.red.bg }]}
                 onPress={() => {
                   onDelete(initialData.id);
                   onClose();
                 }}
               >
-                <Trash2 size={18} color="#DC2626" />
+                <Trash2 size={18} color={colors.danger} />
               </TouchableOpacity>
             ) : null}
 

@@ -243,9 +243,9 @@ export const TimetableScreen: React.FC = () => {
                         {item.courseCode}
                       </Text>
                       {isLab && (
-                        <View style={[styles.labBadge, { backgroundColor: '#FEF3C7' }]}>
-                          <FlaskConical size={11} color="#D97706" />
-                          <Text style={[styles.labText, { color: '#B45309' }]}>LAB</Text>
+                        <View style={[styles.labBadge, { backgroundColor: colors.tones.amber.bg }]}>
+                          <FlaskConical size={11} color={colors.tones.amber.accent} />
+                          <Text style={[styles.labText, { color: colors.tones.amber.text }]}>LAB</Text>
                         </View>
                       )}
                     </View>
