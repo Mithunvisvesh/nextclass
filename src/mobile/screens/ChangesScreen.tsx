@@ -183,12 +183,14 @@ export const ChangesScreen: React.FC = () => {
 
                   <View style={styles.actionIcons}>
                     <TouchableOpacity
+                      accessibilityRole="button" accessibilityLabel="Edit change"
                       onPress={() => handleOpenEdit(ov)}
                       style={styles.iconBtn}
                     >
                       <Edit3 size={15} color={colors.textSecondary} />
                     </TouchableOpacity>
                     <TouchableOpacity
+                      accessibilityRole="button" accessibilityLabel="Delete change"
                       onPress={() => handleDelete(ov.id)}
                       style={styles.iconBtn}
                     >

@@ -390,14 +390,14 @@ export const SettingsScreen: React.FC = () => {
       />
 
       {/* JSON Import/Export Modal */}
-      <Modal visible={jsonModalVisible} animationType="slide" transparent>
+      <Modal visible={jsonModalVisible} animationType="slide" transparent onRequestClose={() => setJsonModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, { backgroundColor: colors.surface }]}>
             <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>
                 {jsonModalMode === 'export' ? 'Export Schedule JSON' : 'Import Schedule JSON'}
               </Text>
-              <TouchableOpacity onPress={() => setJsonModalVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setJsonModalVisible(false)}>
                 <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>

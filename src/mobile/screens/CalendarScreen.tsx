@@ -31,6 +31,7 @@ import {
   formatDatePretty,
   parseTimeToMinutes,
   getTodayIsoString,
+  yearMonthOfIsoDate,
 } from '../../core/timeUtils';
 import { calendarEntryAppliesToDate } from '../../core/scheduleEngine';
 import { pickAndParseCalendar } from '../../services/pdf/fileImportService';
@@ -66,13 +67,11 @@ export const CalendarScreen: React.FC = () => {
   const [showReviewModal, setShowReviewModal] = useState(false);
 
   // Current view month/year
-  const initialDateObj = new Date(selectedDate);
-  const [currentYear, setCurrentYear] = useState(
-    isNaN(initialDateObj.getFullYear()) ? 2026 : initialDateObj.getFullYear()
-  );
-  const [currentMonth, setCurrentMonth] = useState(
-    isNaN(initialDateObj.getMonth()) ? 8 : initialDateObj.getMonth() // 8 = Sept (0-indexed)
-  );
+  // Read from the date string, not new Date(...), which is UTC and can land
+  // in the previous month in timezones behind UTC.
+  const initialMonth = yearMonthOfIsoDate(selectedDate);
+  const [currentYear, setCurrentYear] = useState(initialMonth.year);
+  const [currentMonth, setCurrentMonth] = useState(initialMonth.month); // 0-indexed
 
   const prevMonth = () => {
     if (currentMonth === 0) {
@@ -196,13 +195,13 @@ export const CalendarScreen: React.FC = () => {
 
       {/* Month Navigator */}
       <View style={[styles.monthBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <TouchableOpacity onPress={prevMonth} style={styles.navBtn}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous month" onPress={prevMonth} style={styles.navBtn}>
           <ChevronLeft size={22} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.monthTitle, { color: colors.text }]}>
           {monthNames[currentMonth]} {currentYear}
         </Text>
-        <TouchableOpacity onPress={nextMonth} style={styles.navBtn}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next month" onPress={nextMonth} style={styles.navBtn}>
           <ChevronRight size={22} color={colors.text} />
         </TouchableOpacity>
       </View>
@@ -242,6 +241,14 @@ export const CalendarScreen: React.FC = () => {
               ]}
               onPress={() => setSelectedDate(iso)}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={[
+                formatDatePretty(iso),
+                isToday ? 'today' : '',
+                calEntry ? calEntry.title : '',
+                hasOverride ? 'has a schedule change' : '',
+              ].filter(Boolean).join(', ')}
             >
               <View
                 style={[

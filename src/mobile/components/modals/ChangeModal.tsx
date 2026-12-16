@@ -197,7 +197,7 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
             <Text style={[styles.sheetTitle, { color: colors.text }]}>
               {initialData ? 'Edit Schedule Override' : 'New Schedule Override'}
             </Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeBtn}>
               <X size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -543,6 +543,7 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
           <View style={[styles.sheetFooter, { borderTopColor: colors.border }]}>
             {initialData && onDelete ? (
               <TouchableOpacity
+                accessibilityRole="button" accessibilityLabel="Delete change"
                 style={[styles.deleteBtn, { backgroundColor: '#FEE2E2' }]}
                 onPress={() => {
                   onDelete(initialData.id);

@@ -23,7 +23,10 @@ export const TabBar: React.FC = () => {
   ];
 
   return (
-    <View style={[styles.barContainer, { backgroundColor: theme.tabBar, borderTopColor: theme.tabBarBorder }]}>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.barContainer, { backgroundColor: theme.tabBar, borderTopColor: theme.tabBarBorder }]}
+    >
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
@@ -35,7 +38,11 @@ export const TabBar: React.FC = () => {
             onPress={() => setActiveTab(tab.id)}
             style={styles.tabButton}
             activeOpacity={0.7}
-            accessibilityLabel={`Navigate to ${tab.label}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+            accessibilityLabel={
+              tab.badge && tab.badge > 0 ? `${tab.label}, ${tab.badge} active` : tab.label
+            }
           >
             <View style={styles.iconWrapper}>
               <Icon size={20} color={iconColor} strokeWidth={isActive ? 2.5 : 2} />

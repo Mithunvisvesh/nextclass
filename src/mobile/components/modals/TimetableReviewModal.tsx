@@ -107,7 +107,7 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
               Extracted {classes.length} classes from PDF
             </Text>
           </View>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close without saving" onPress={onClose} style={styles.closeBtn}>
             <X size={22} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -244,7 +244,7 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
         </View>
 
         {/* Conflict / Data Safety Prompt Modal */}
-        <Modal visible={saveModePrompt} transparent animationType="fade">
+        <Modal visible={saveModePrompt} transparent animationType="fade" onRequestClose={() => setSaveModePrompt(false)}>
           <View style={styles.promptOverlay}>
             <View style={[styles.promptCard, { backgroundColor: colors.surface }]}>
               <View style={styles.promptHeader}>

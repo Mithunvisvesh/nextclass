@@ -1,9 +1,10 @@
-import React from 'react';
-import { View, StyleSheet, StatusBar } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, StyleSheet, StatusBar, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMobileSchedule } from '../context/MobileScheduleContext';
 import { useTheme } from '../theme/theme';
 import { Header } from './components/Header';
+import { tabAfterBackPress } from './backNavigation';
 import { TabBar } from './components/TabBar';
 
 // Screens
@@ -18,6 +19,19 @@ import { SettingsScreen } from './screens/SettingsScreen';
 export const MobileApp: React.FC = () => {
   const { hasOnboarded, activeTab, setActiveTab, isLoading } = useMobileSchedule();
   const { colors, isDark } = useTheme();
+
+  // Android back button: return to Today from other tabs; on Today (or
+  // during onboarding) let the system close the app. No-op on web/iOS.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!hasOnboarded) return false;
+      const next = tabAfterBackPress(activeTab);
+      if (next === null) return false;
+      setActiveTab(next);
+      return true;
+    });
+    return () => sub.remove();
+  }, [hasOnboarded, activeTab, setActiveTab]);
 
   if (isLoading) {
     return (

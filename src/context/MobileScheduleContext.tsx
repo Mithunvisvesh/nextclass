@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 import { 
   mobileStorageService, 
@@ -15,6 +15,8 @@ import { DailySchedule } from '../types/schedule';
 import { getScheduleForDate } from '../core/scheduleEngine';
 import { getTodayIsoString, addDays, resolveEffectiveNow } from '../core/timeUtils';
 import { resolveImportBatch, resolveCalendarImportBatch } from '../core/importConflicts';
+import { createDataStore, DataStore } from '../core/dataStore';
+import { applyElectiveChoice } from '../core/electives';
 
 export type MobileTab = 'today' | 'tomorrow' | 'timetable' | 'calendar' | 'changes' | 'settings';
 
@@ -58,6 +60,8 @@ interface MobileScheduleContextType {
   addTimetableClass: (c: Omit<TimetableClass, 'id'>) => Promise<void>;
   updateTimetableClass: (c: TimetableClass) => Promise<void>;
   deleteTimetableClass: (id: string) => Promise<void>;
+  /** Fill every class of an elective slot (e.g. "PE I") with the chosen course. */
+  chooseElective: (slot: string, courseCode: string) => Promise<void>;
   importTimetableClasses: (classes: Omit<TimetableClass, 'id'>[], mode: 'replace' | 'append') => Promise<void>;
   addCalendarEntry: (entry: Omit<CalendarEntry, 'id'>) => Promise<void>;
   updateCalendarEntry: (entry: CalendarEntry) => Promise<void>;
@@ -95,6 +99,21 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     overrides: []
   });
 
+  // Every change goes through this store, which always starts from the
+  // latest data and saves in order (see core/dataStore). Building updates
+  // from `userData` captured in a render could undo an earlier change made
+  // moments before, e.g. the profile saved during onboarding.
+  const storeRef = useRef<DataStore<AppStateData> | null>(null);
+  if (!storeRef.current) {
+    storeRef.current = createDataStore<AppStateData>(
+      userData,
+      data => mobileStorageService.saveUserData(data),
+      setUserData
+    );
+  }
+  const updateUserData = (change: (latest: AppStateData) => AppStateData) =>
+    storeRef.current!.update(change);
+
   // Time & Simulation
   const [isSimulationActive, setIsSimulationActive] = useState(false);
   const [simulatedDate, setSimulatedDate] = useState<string | undefined>(undefined);
@@ -112,7 +131,7 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
 
         setHasOnboarded(onboarded);
         setThemePref(theme);
-        setUserData(loadedUserData);
+        storeRef.current!.replace(loadedUserData);
       } catch (err) {
         console.error('Failed to init mobile storage', err);
       } finally {
@@ -191,17 +210,15 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
 
   // Mode operations
   const completeOnboarding = async (initialProfile?: Partial<UserProfile>) => {
-    const updatedUser = {
-      ...userData,
+    await updateUserData(latest => ({
+      ...latest,
       profile: {
-        ...userData.profile,
+        ...latest.profile,
         ...initialProfile,
         createdAt: new Date().toISOString()
       }
-    };
-    await mobileStorageService.saveUserData(updatedUser);
+    }));
     await mobileStorageService.setHasOnboarded(true);
-    setUserData(updatedUser);
     setHasOnboarded(true);
   };
 
@@ -224,54 +241,42 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     setActiveDate(getTodayIsoString());
   };
 
-  // CRUD Operations on Active Dataset
+  // CRUD operations — each is a change applied to the latest data
+  const newId = (prefix: string, idx?: number) =>
+    `${prefix}-${Date.now()}-${idx !== undefined ? `${idx}-` : ''}${Math.random().toString(36).substring(2, 6)}`;
+
   const saveProfile = async (profileUpdate: Partial<UserProfile>) => {
-    const updated = {
-      ...activeDataset,
-      profile: { ...activeDataset.profile, ...profileUpdate }
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => ({ ...d, profile: { ...d.profile, ...profileUpdate } }));
   };
 
+  const withClasses = (d: AppStateData, classes: TimetableClass[]): AppStateData => ({
+    ...d,
+    timetable: { ...d.timetable, classes },
+  });
+  const withEntries = (d: AppStateData, entries: CalendarEntry[]): AppStateData => ({
+    ...d,
+    calendar: { ...d.calendar, entries },
+  });
+
   const addTimetableClass = async (c: Omit<TimetableClass, 'id'>) => {
-    const newClass: TimetableClass = {
-      ...c,
-      id: `cls-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
-    };
-    const updated = {
-      ...activeDataset,
-      timetable: {
-        ...activeDataset.timetable,
-        classes: [...activeDataset.timetable.classes, newClass]
-      }
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    const newClass: TimetableClass = { ...c, id: newId('cls') };
+    await updateUserData(d => withClasses(d, [...d.timetable.classes, newClass]));
   };
 
   const updateTimetableClass = async (c: TimetableClass) => {
-    const updated = {
-      ...activeDataset,
-      timetable: {
-        ...activeDataset.timetable,
-        classes: activeDataset.timetable.classes.map(item => (item.id === c.id ? c : item))
-      }
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    // Merge, so fields the edit form does not show (slot, notes, elective
+    // options) are kept instead of silently dropped.
+    await updateUserData(d =>
+      withClasses(d, d.timetable.classes.map(item => (item.id === c.id ? { ...item, ...c } : item)))
+    );
   };
 
   const deleteTimetableClass = async (id: string) => {
-    const updated = {
-      ...activeDataset,
-      timetable: {
-        ...activeDataset.timetable,
-        classes: activeDataset.timetable.classes.filter(item => item.id !== id)
-      }
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => withClasses(d, d.timetable.classes.filter(item => item.id !== id)));
+  };
+
+  const chooseElective = async (slot: string, courseCode: string) => {
+    await updateUserData(d => withClasses(d, applyElectiveChoice(d.timetable.classes, slot, courseCode)));
   };
 
   const importTimetableClasses = async (
@@ -282,63 +287,24 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     // course code) already exists, so re-importing the same PDF can never
     // double the timetable. Replace keeps the reviewed batch untouched — a
     // full overwrite is an explicit user decision.
-    const batch = resolveImportBatch(activeDataset.timetable.classes, classes, mode);
-    const newClasses: TimetableClass[] = batch.map((c, idx) => ({
-      ...c,
-      id: `cls-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
-    }));
-    const updated = {
-      ...activeDataset,
-      timetable: {
-        ...activeDataset.timetable,
-        classes:
-          mode === 'replace'
-            ? newClasses
-            : [...activeDataset.timetable.classes, ...newClasses],
-      },
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => {
+      const batch = resolveImportBatch(d.timetable.classes, classes, mode);
+      const newClasses: TimetableClass[] = batch.map((c, idx) => ({ ...c, id: newId('cls', idx) }));
+      return withClasses(d, mode === 'replace' ? newClasses : [...d.timetable.classes, ...newClasses]);
+    });
   };
 
   const addCalendarEntry = async (entry: Omit<CalendarEntry, 'id'>) => {
-    const newEntry: CalendarEntry = {
-      ...entry,
-      id: `cal-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
-    };
-    const updated = {
-      ...activeDataset,
-      calendar: {
-        ...activeDataset.calendar,
-        entries: [...activeDataset.calendar.entries, newEntry]
-      }
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    const newEntry: CalendarEntry = { ...entry, id: newId('cal') };
+    await updateUserData(d => withEntries(d, [...d.calendar.entries, newEntry]));
   };
 
   const updateCalendarEntry = async (entry: CalendarEntry) => {
-    const updated = {
-      ...activeDataset,
-      calendar: {
-        ...activeDataset.calendar,
-        entries: activeDataset.calendar.entries.map(e => (e.id === entry.id ? entry : e)),
-      },
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => withEntries(d, d.calendar.entries.map(e => (e.id === entry.id ? entry : e))));
   };
 
   const deleteCalendarEntry = async (id: string) => {
-    const updated = {
-      ...activeDataset,
-      calendar: {
-        ...activeDataset.calendar,
-        entries: activeDataset.calendar.entries.filter(item => item.id !== id)
-      }
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => withEntries(d, d.calendar.entries.filter(item => item.id !== id)));
   };
 
   const importCalendarEntries = async (
@@ -348,79 +314,56 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
   ) => {
     // Append skips entries identical to a stored one (see importConflicts),
     // so importing the same calendar twice can never double it.
-    const batch = resolveCalendarImportBatch(activeDataset.calendar.entries, entries, mode);
-    const newEntries: CalendarEntry[] = batch.map((e, idx) => ({
-      ...e,
-      id: `cal-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
-    }));
-    const updated = {
-      ...activeDataset,
-      calendar: {
-        ...activeDataset.calendar,
-        entries:
-          mode === 'replace'
-            ? newEntries
-            : [...activeDataset.calendar.entries, ...newEntries],
-        // A period chosen in the import review wins; otherwise keep the
-        // existing one in both modes.
-        ...(teachingPeriod ? { teachingPeriod } : {}),
-      },
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => {
+      const batch = resolveCalendarImportBatch(d.calendar.entries, entries, mode);
+      const newEntries: CalendarEntry[] = batch.map((e, idx) => ({ ...e, id: newId('cal', idx) }));
+      return {
+        ...d,
+        calendar: {
+          ...d.calendar,
+          entries: mode === 'replace' ? newEntries : [...d.calendar.entries, ...newEntries],
+          // A period chosen in the import review wins; otherwise keep the
+          // existing one in both modes.
+          ...(teachingPeriod ? { teachingPeriod } : {}),
+        },
+      };
+    });
   };
 
   const addOverride = async (override: Omit<DateOverride, 'id' | 'createdAt'>) => {
     const newOverride: DateOverride = {
       ...override,
-      id: `ovr-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: newId('ovr'),
       createdAt: new Date().toISOString()
     };
-    const updated = {
-      ...activeDataset,
-      overrides: [newOverride, ...activeDataset.overrides]
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => ({ ...d, overrides: [newOverride, ...d.overrides] }));
   };
 
   const updateOverride = async (override: DateOverride) => {
-    const updated = {
-      ...activeDataset,
-      overrides: activeDataset.overrides.map(o => (o.id === override.id ? override : o))
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => ({
+      ...d,
+      overrides: d.overrides.map(o => (o.id === override.id ? override : o)),
+    }));
   };
 
   const deleteOverride = async (id: string) => {
-    const updated = {
-      ...activeDataset,
-      overrides: activeDataset.overrides.filter(o => o.id !== id)
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => ({ ...d, overrides: d.overrides.filter(o => o.id !== id) }));
   };
 
   const clearActiveData = async () => {
-    const blank: AppStateData = {
+    await updateUserData(() => ({
       profile: EMPTY_PROFILE,
       timetable: { id: 'usr-tt', name: 'My Schedule', academicTerm: '', classes: [] },
       calendar: { id: 'usr-cal', name: 'My Calendar', entries: [] },
       overrides: []
-    };
-    setUserData(blank);
-    await mobileStorageService.saveUserData(blank);
+    }));
   };
 
   const setTeachingPeriod = async (period: TeachingPeriod | undefined) => {
-    const { teachingPeriod: _old, ...rest } = activeDataset.calendar;
-    const updated = {
-      ...activeDataset,
-      calendar: period ? { ...rest, teachingPeriod: period } : rest,
-    };
-    setUserData(updated);
-    await mobileStorageService.saveUserData(updated);
+    await updateUserData(d => {
+      const { teachingPeriod: _old, ...rest } = d.calendar;
+      return { ...d, calendar: period ? { ...rest, teachingPeriod: period } : rest };
+    });
   };
 
   const exportBackupJson = () => {
@@ -432,8 +375,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     if (!res.success || !res.data) {
       return { success: false, errors: res.errors };
     }
-    setUserData(res.data);
-    await mobileStorageService.saveUserData(res.data);
+    const restored = res.data;
+    await updateUserData(() => restored);
     return { success: true, errors: [] };
   };
 
@@ -467,6 +410,7 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         updateTimetableClass,
         deleteTimetableClass,
         importTimetableClasses,
+        chooseElective,
         addCalendarEntry,
         updateCalendarEntry,
         deleteCalendarEntry,

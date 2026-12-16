@@ -25,6 +25,7 @@ import {
 import { formatTime12Hour, parseTimeToMinutes } from '../../core/timeUtils';
 import { pickAndParseTimetable } from '../../services/pdf/fileImportService';
 import { TimetableReviewModal } from '../components/modals/TimetableReviewModal';
+import { ElectivePicker } from '../components/ElectivePicker';
 import { countChangesTiedToClasses } from '../../core/importConflicts';
 import { ParsedTimetableResult } from '../../services/pdf/timetableParser';
 
@@ -110,6 +111,9 @@ export const TimetableScreen: React.FC = () => {
                 ]}
                 onPress={() => setSelectedDay(day)}
                 activeOpacity={0.8}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${day}, ${count} class${count === 1 ? '' : 'es'}`}
               >
                 <Text
                   style={[
@@ -151,6 +155,9 @@ export const TimetableScreen: React.FC = () => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {/* Elective choice (PE I / PE II), shown only when the timetable has elective slots */}
+        <ElectivePicker />
+
         {/* Baseline Invariant Banner */}
         <View style={[styles.invariantCard, { backgroundColor: colors.surfaceVariant }]}>
           <ShieldCheck size={18} color={colors.primary} />

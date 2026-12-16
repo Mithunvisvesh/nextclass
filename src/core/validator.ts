@@ -1,4 +1,4 @@
-import { WeeklyTimetable, TimetableClass, DayOfWeek, ClassType } from '../types/timetable';
+import { WeeklyTimetable, TimetableClass, DayOfWeek, ClassType, ElectiveOption } from '../types/timetable';
 import { AcademicCalendar, CalendarEntry, CalendarEntryType } from '../types/calendar';
 import { DateOverride, OverrideType } from '../types/override';
 import { isValidIsoDateString, isValidTimeString, parseTimeToMinutes } from './timeUtils';
@@ -12,6 +12,31 @@ export interface ValidationResult<T> {
   isValid: boolean;
   data?: T;
   errors: string[];
+}
+
+/** Keep well-formed elective options; drop anything else. */
+function sanitizeElectiveOptions(raw: any): { electiveOptions?: ElectiveOption[] } {
+  if (!Array.isArray(raw)) return {};
+  const options: ElectiveOption[] = [];
+  for (const o of raw) {
+    if (!o || typeof o !== 'object') continue;
+    if (typeof o.courseCode !== 'string' || !o.courseCode) continue;
+    if (typeof o.courseName !== 'string' || !o.courseName) continue;
+    const roomByDay: Partial<Record<DayOfWeek, string>> = {};
+    if (o.roomByDay && typeof o.roomByDay === 'object') {
+      for (const day of VALID_DAYS) {
+        if (typeof o.roomByDay[day] === 'string' && o.roomByDay[day]) roomByDay[day as DayOfWeek] = o.roomByDay[day];
+      }
+    }
+    options.push({
+      courseCode: o.courseCode,
+      courseName: o.courseName,
+      faculty: typeof o.faculty === 'string' ? o.faculty : '',
+      room: typeof o.room === 'string' && o.room ? o.room : 'TBD',
+      ...(Object.keys(roomByDay).length ? { roomByDay } : {}),
+    });
+  }
+  return options.length ? { electiveOptions: options } : {};
 }
 
 export function validateTimetable(data: any): ValidationResult<WeeklyTimetable> {
@@ -75,7 +100,8 @@ export function validateTimetable(data: any): ValidationResult<WeeklyTimetable> 
       // Optional display fields: must survive validation, which also runs on
       // every app launch (loadUserData) and on backup import.
       ...(typeof item.color === 'string' && item.color ? { color: item.color } : {}),
-      ...(typeof item.instructor === 'string' && item.instructor ? { instructor: item.instructor } : {})
+      ...(typeof item.instructor === 'string' && item.instructor ? { instructor: item.instructor } : {}),
+      ...sanitizeElectiveOptions(item.electiveOptions)
     });
   });
 

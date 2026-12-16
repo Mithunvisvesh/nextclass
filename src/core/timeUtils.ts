@@ -161,3 +161,17 @@ export function resolveEffectiveNow(
     time: sim.isSimulationActive && sim.simulatedTime ? sim.simulatedTime : realTime,
   };
 }
+
+/**
+ * Year and 0-based month of a YYYY-MM-DD date, read from the string itself.
+ * (new Date('2026-12-01') is UTC midnight, which is still November in
+ * timezones behind UTC.) Invalid input gives the current month.
+ */
+export function yearMonthOfIsoDate(dateStr: string): { year: number; month: number } {
+  if (isValidIsoDateString(dateStr)) {
+    const [y, m] = dateStr.split('-').map(Number);
+    return { year: y, month: m - 1 };
+  }
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth() };
+}

@@ -83,7 +83,7 @@ export const DropdownSelect: React.FC<DropdownSelectProps> = ({
           <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>{label || 'Select Option'}</Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeBtn}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setModalVisible(false)} style={styles.closeBtn}>
                 <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>

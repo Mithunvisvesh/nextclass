@@ -153,7 +153,7 @@ export const ClassModal: React.FC<ClassModalProps> = ({
             <Text style={[styles.sheetTitle, { color: colors.text }]}>
               {initialData ? 'Edit Recurring Class' : 'Add Recurring Class'}
             </Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeBtn}>
               <X size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -305,6 +305,7 @@ export const ClassModal: React.FC<ClassModalProps> = ({
             <View style={styles.colorRow}>
               {PRESET_COLORS.map(c => (
                 <TouchableOpacity
+                  accessibilityRole="radio" accessibilityState={{ selected: selectedColor === c }} accessibilityLabel={`Colour ${PRESET_COLORS.indexOf(c) + 1} of ${PRESET_COLORS.length}`}
                   key={c}
                   style={[
                     styles.colorDot,
@@ -323,6 +324,7 @@ export const ClassModal: React.FC<ClassModalProps> = ({
           <View style={[styles.sheetFooter, { borderTopColor: colors.border }]}>
             {initialData && onDelete ? (
               <TouchableOpacity
+                accessibilityRole="button" accessibilityLabel="Delete class"
                 style={[styles.deleteBtn, { backgroundColor: '#FEE2E2' }]}
                 onPress={handleDelete}
               >

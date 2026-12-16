@@ -126,7 +126,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <User size={18} color={colors.primary} />
               <Text style={[styles.title, { color: colors.text }]}>Local Profile Setup</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.closeBtn}>
               <X size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>

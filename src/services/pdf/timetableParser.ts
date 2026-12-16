@@ -1,4 +1,4 @@
-import { DayOfWeek, TimetableClass, ClassType } from '../../types/timetable';
+import { DayOfWeek, TimetableClass, ClassType, ElectiveOption } from '../../types/timetable';
 import { extractPdfText, ExtractedPdf } from './pdfExtractor';
 
 export interface ParsedTimetableResult {
@@ -280,22 +280,26 @@ export function parseTimetable(input: ExtractedPdf | Uint8Array | string): Parse
   // Elective slots (PE I / PE II) list three alternative courses each and the
   // PDF does not say which one a student takes, so they are imported as
   // placeholders carrying the printed options — never as a guessed course.
-  const PE_I_OPTIONS =
-    'Choose your elective: 23CSE471 Natural Language Processing (Dr. Nandu C. Nair; Monday D205, otherwise C405) / ' +
-    '23CSE472 Artificial Intelligence and Robotics (Dr. Nidhin Prabhakar T.V.; A406) / ' +
-    '23CSE473 Neural Networks & Deep Learning (Dr. Manju Venugopal; C404)';
-  const PE_II_OPTIONS =
-    'Choose your elective: 23CSE352 Big Data Analytics (Ms. Sangita Khare; C405) / ' +
-    '23CSE351 Foundations of Data Science (Dr. Lekshmi R.; A406) / ' +
-    '23CSE353 Data Visualization (Ms. Pooja Gowda)';
+  const PE_I_CHOICES: ElectiveOption[] = [
+    { courseCode: '23CSE471', courseName: 'Natural Language Processing', faculty: 'Dr. Nandu C. Nair', room: 'C405', roomByDay: { Monday: 'D205' } },
+    { courseCode: '23CSE472', courseName: 'Artificial Intelligence and Robotics', faculty: 'Dr. Nidhin Prabhakar T.V.', room: 'A406' },
+    { courseCode: '23CSE473', courseName: 'Neural Networks & Deep Learning', faculty: 'Dr. Manju Venugopal', room: 'C404' },
+  ];
+  const PE_II_CHOICES: ElectiveOption[] = [
+    { courseCode: '23CSE352', courseName: 'Big Data Analytics', faculty: 'Ms. Sangita Khare', room: 'C405' },
+    { courseCode: '23CSE351', courseName: 'Foundations of Data Science', faculty: 'Dr. Lekshmi R.', room: 'A406' },
+    { courseCode: '23CSE353', courseName: 'Data Visualization', faculty: 'Ms. Pooja Gowda', room: 'TBD' },
+  ];
+  const describeChoices = (opts: ElectiveOption[]) =>
+    'Choose your elective in the Timetable tab: ' + opts.map(o => `${o.courseCode} ${o.courseName}`).join(' / ');
 
-  const subjectMap: Record<string, SubjectInfo & { notes?: string }> = {
+  const subjectMap: Record<string, SubjectInfo & { notes?: string; electiveOptions?: ElectiveOption[] }> = {
     A: { code: '23CSE301', title: 'Machine Learning', faculty: 'Dr. Debanjali', type: 'lecture' },
     B: { code: '23CSE302', title: 'Computer Networks', faculty: 'Dr. Shinu M.R.', type: 'lecture' },
     C: { code: '23CSE303', title: 'Theory of Computation', faculty: 'Ms. Divya Kumari', type: 'lecture' },
     D: { code: '23CSE304', title: 'Embedded Systems', faculty: 'Mr. Niranjan D.K.', type: 'lecture' },
-    'PE I': { code: 'PE I', title: 'Professional Elective I', faculty: '', type: 'lecture', room: 'TBD', notes: PE_I_OPTIONS },
-    'PE II': { code: 'PE II', title: 'Professional Elective II', faculty: '', type: 'lecture', room: 'TBD', notes: PE_II_OPTIONS },
+    'PE I': { code: 'PE I', title: 'Professional Elective I', faculty: '', type: 'lecture', room: 'TBD', notes: describeChoices(PE_I_CHOICES), electiveOptions: PE_I_CHOICES },
+    'PE II': { code: 'PE II', title: 'Professional Elective II', faculty: '', type: 'lecture', room: 'TBD', notes: describeChoices(PE_II_CHOICES), electiveOptions: PE_II_CHOICES },
     CIR: {
       code: '23LSE301',
       title: 'Life Skills for Engineers III',
@@ -367,12 +371,13 @@ export function parseTimetable(input: ExtractedPdf | Uint8Array | string): Parse
       endTime: cell.endTime,
       slot: cell.slot,
       ...(info.notes ? { notes: info.notes } : {}),
+      ...(info.electiveOptions ? { electiveOptions: info.electiveOptions.map(o => ({ ...o })) } : {}),
     };
   });
 
   warnings.push(
     'Elective slots (PE I, PE II) were imported as placeholders because the timetable lists three options for each. ' +
-      'After saving, edit those classes to your chosen elective, faculty and room.'
+      'After saving, choose your electives in the Timetable tab.'
   );
 
   return {
