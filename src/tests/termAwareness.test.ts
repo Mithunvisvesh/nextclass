@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getScheduleForDate, calendarEntryAppliesToDate } from '../core/scheduleEngine';
-import { DEMO_TIMETABLE } from '../data/demoTimetable';
+import { DEMO_TIMETABLE } from './fixtures/sampleTimetable';
 import { WeeklyTimetable, TimetableClass } from '../types/timetable';
 import { AcademicCalendar, CalendarEntry } from '../types/calendar';
 import { DateOverride } from '../types/override';

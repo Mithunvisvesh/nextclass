@@ -17,7 +17,7 @@ import { formatTime12Hour, parseTimeToMinutes } from '../../core/timeUtils';
 import { ClassFormModal } from './ClassFormModal';
 
 export const WeeklyTimetableBaseline: React.FC = () => {
-  const { timetable, addTimetableClass, updateTimetableClass, deleteTimetableClass, resetToDemo } = useSchedule();
+  const { timetable, addTimetableClass, updateTimetableClass, deleteTimetableClass } = useSchedule();
   const [selectedDay, setSelectedDay] = useState<DayOfWeek | 'All'>('Monday');
   const [editingClass, setEditingClass] = useState<TimetableClass | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);

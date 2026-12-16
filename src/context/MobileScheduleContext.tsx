@@ -5,9 +5,7 @@ import {
   UserProfile, 
   AppStateData, 
   ThemePreference, 
-  AppMode, 
-  EMPTY_PROFILE, 
-  DEMO_PROFILE 
+  EMPTY_PROFILE 
 } from '../storage/mobileStorage';
 import { lightTheme, darkTheme, AppThemeColors, ThemeContext } from '../theme/theme';
 import { WeeklyTimetable, TimetableClass } from '../types/timetable';
@@ -21,14 +19,10 @@ import { resolveImportBatch, resolveCalendarImportBatch } from '../core/importCo
 export type MobileTab = 'today' | 'tomorrow' | 'timetable' | 'calendar' | 'changes' | 'settings';
 
 interface MobileScheduleContextType {
-  // Mode & Onboarding
+  // Onboarding
   hasOnboarded: boolean;
-  activeMode: AppMode;
   isLoading: boolean;
   completeOnboarding: (userProfile?: Partial<UserProfile>) => Promise<void>;
-  enterDemoMode: () => Promise<void>;
-  exitDemoMode: () => Promise<void>;
-  resetDemoData: () => Promise<void>;
 
   // Theme
   themePreference: ThemePreference;
@@ -39,7 +33,7 @@ interface MobileScheduleContextType {
   activeTab: MobileTab;
   setActiveTab: (tab: MobileTab) => void;
 
-  // Active Data (derived from activeMode)
+  // The student's own data
   profile: UserProfile;
   timetable: WeeklyTimetable;
   calendar: AcademicCalendar;
@@ -90,22 +84,14 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
 
   const [isLoading, setIsLoading] = useState(true);
   const [hasOnboarded, setHasOnboarded] = useState(false);
-  const [activeMode, setActiveMode] = useState<AppMode>('user');
   const [themePref, setThemePref] = useState<ThemePreference>('system');
   const [activeTab, setActiveTab] = useState<MobileTab>('today');
 
-  // Datasets
+  // The student's data (the only dataset; demo mode was removed)
   const [userData, setUserData] = useState<AppStateData>({
     profile: EMPTY_PROFILE,
     timetable: { id: 'usr-tt', name: 'My Schedule', academicTerm: '', classes: [] },
     calendar: { id: 'usr-cal', name: 'My Calendar', entries: [] },
-    overrides: []
-  });
-
-  const [demoData, setDemoData] = useState<AppStateData>({
-    profile: DEMO_PROFILE,
-    timetable: { id: 'demo-tt', name: 'Sample', academicTerm: '', classes: [] },
-    calendar: { id: 'demo-cal', name: 'Sample', entries: [] },
     overrides: []
   });
 
@@ -121,16 +107,12 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     async function init() {
       try {
         const onboarded = await mobileStorageService.getHasOnboarded();
-        const mode = await mobileStorageService.getActiveMode();
         const theme = await mobileStorageService.getThemePreference();
         const loadedUserData = await mobileStorageService.loadUserData();
-        const loadedDemoData = await mobileStorageService.loadDemoData();
 
         setHasOnboarded(onboarded);
-        setActiveMode(mode);
         setThemePref(theme);
         setUserData(loadedUserData);
-        setDemoData(loadedDemoData);
       } catch (err) {
         console.error('Failed to init mobile storage', err);
       } finally {
@@ -162,8 +144,7 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     return systemColorScheme === 'dark' ? darkTheme : lightTheme;
   }, [themePref, systemColorScheme]);
 
-  // Active data projection (Strictly separated namespaces)
-  const activeDataset = activeMode === 'demo' ? demoData : userData;
+  const activeDataset = userData;
 
   // Date and time are derived together from one instant and recomputed on
   // every tick, so "today" rolls over at midnight. (Previously the date was
@@ -220,42 +201,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     };
     await mobileStorageService.saveUserData(updatedUser);
     await mobileStorageService.setHasOnboarded(true);
-    await mobileStorageService.setActiveMode('user');
     setUserData(updatedUser);
     setHasOnboarded(true);
-    setActiveMode('user');
-  };
-
-  const enterDemoMode = async () => {
-    const freshDemo = await mobileStorageService.loadDemoData();
-    await mobileStorageService.setActiveMode('demo');
-    setDemoData(freshDemo);
-    setActiveMode('demo');
-    // Demo mode uses actual device date and time by default
-    setIsSimulationActive(false);
-    setSimulatedDate(undefined);
-    setSimulatedTime(undefined);
-    setActiveDate(getTodayIsoString());
-  };
-
-  const exitDemoMode = async () => {
-    await mobileStorageService.setActiveMode('user');
-    setActiveMode('user');
-    setIsSimulationActive(false);
-    setSimulatedDate(undefined);
-    setSimulatedTime(undefined);
-    setActiveDate(getTodayIsoString());
-  };
-
-  const resetDemoData = async () => {
-    const reset = await mobileStorageService.resetDemoDataToDefaults();
-    setDemoData(reset);
-    if (activeMode === 'demo') {
-      setIsSimulationActive(true);
-      setSimulatedDate('2026-09-21');
-      setSimulatedTime('09:15');
-      setActiveDate('2026-09-21');
-    }
   };
 
   const setThemePreference = async (pref: ThemePreference) => {
@@ -283,13 +230,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       ...activeDataset,
       profile: { ...activeDataset.profile, ...profileUpdate }
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const addTimetableClass = async (c: Omit<TimetableClass, 'id'>) => {
@@ -304,13 +246,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         classes: [...activeDataset.timetable.classes, newClass]
       }
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const updateTimetableClass = async (c: TimetableClass) => {
@@ -321,13 +258,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         classes: activeDataset.timetable.classes.map(item => (item.id === c.id ? c : item))
       }
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const deleteTimetableClass = async (id: string) => {
@@ -338,13 +270,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         classes: activeDataset.timetable.classes.filter(item => item.id !== id)
       }
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const importTimetableClasses = async (
@@ -370,13 +297,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
             : [...activeDataset.timetable.classes, ...newClasses],
       },
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const addCalendarEntry = async (entry: Omit<CalendarEntry, 'id'>) => {
@@ -391,13 +313,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         entries: [...activeDataset.calendar.entries, newEntry]
       }
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const updateCalendarEntry = async (entry: CalendarEntry) => {
@@ -408,13 +325,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         entries: activeDataset.calendar.entries.map(e => (e.id === entry.id ? entry : e)),
       },
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const deleteCalendarEntry = async (id: string) => {
@@ -425,13 +337,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         entries: activeDataset.calendar.entries.filter(item => item.id !== id)
       }
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const importCalendarEntries = async (
@@ -459,13 +366,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         ...(teachingPeriod ? { teachingPeriod } : {}),
       },
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const addOverride = async (override: Omit<DateOverride, 'id' | 'createdAt'>) => {
@@ -478,13 +380,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       ...activeDataset,
       overrides: [newOverride, ...activeDataset.overrides]
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const updateOverride = async (override: DateOverride) => {
@@ -492,13 +389,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       ...activeDataset,
       overrides: activeDataset.overrides.map(o => (o.id === override.id ? override : o))
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const deleteOverride = async (id: string) => {
@@ -506,13 +398,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       ...activeDataset,
       overrides: activeDataset.overrides.filter(o => o.id !== id)
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const clearActiveData = async () => {
@@ -522,13 +409,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       calendar: { id: 'usr-cal', name: 'My Calendar', entries: [] },
       overrides: []
     };
-    if (activeMode === 'demo') {
-      setDemoData(blank);
-      await mobileStorageService.saveDemoData(blank);
-    } else {
-      setUserData(blank);
-      await mobileStorageService.saveUserData(blank);
-    }
+    setUserData(blank);
+    await mobileStorageService.saveUserData(blank);
   };
 
   const setTeachingPeriod = async (period: TeachingPeriod | undefined) => {
@@ -537,13 +419,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       ...activeDataset,
       calendar: period ? { ...rest, teachingPeriod: period } : rest,
     };
-    if (activeMode === 'demo') {
-      setDemoData(updated);
-      await mobileStorageService.saveDemoData(updated);
-    } else {
-      setUserData(updated);
-      await mobileStorageService.saveUserData(updated);
-    }
+    setUserData(updated);
+    await mobileStorageService.saveUserData(updated);
   };
 
   const exportBackupJson = () => {
@@ -555,13 +432,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     if (!res.success || !res.data) {
       return { success: false, errors: res.errors };
     }
-    if (activeMode === 'demo') {
-      setDemoData(res.data);
-      await mobileStorageService.saveDemoData(res.data);
-    } else {
-      setUserData(res.data);
-      await mobileStorageService.saveUserData(res.data);
-    }
+    setUserData(res.data);
+    await mobileStorageService.saveUserData(res.data);
     return { success: true, errors: [] };
   };
 
@@ -569,12 +441,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     <MobileScheduleContext.Provider
       value={{
         hasOnboarded,
-        activeMode,
         isLoading,
         completeOnboarding,
-        enterDemoMode,
-        exitDemoMode,
-        resetDemoData,
         themePreference: themePref,
         theme,
         setThemePreference,

@@ -26,10 +26,8 @@ NextClass is a high-precision, cross-platform academic schedule mobile applicati
   - NextClass uses a **Local Profile** stored directly in local device storage.
   - **No backend authentication** (Firebase, Supabase, Cognito, etc.) is used or required.
   - Profile attributes (Name, Department, Semester, Section) persist across app launches and customize schedule headers and titles.
-- **Data Isolation & Clean Onboarding**:
-  - Fresh installs start with a completely blank schedule and an onboarding flow.
-  - **Dual Namespaces**: `userData` and `demoData` live in strictly isolated storage keys.
-  - Exploring demo mode or resetting demo data **never** overwrites, mutates, or deletes personal user data.
+- **Clean Onboarding**:
+  - Fresh installs start with a completely blank schedule and an onboarding flow. There is no demo/sample data in the app.
 - **Design System & Theme**:
   - Professional Academic Palette (Sapphire & Royal Cobalt `#2563EB` with Slate neutrals) — strictly avoids generic purple AI aesthetics.
   - Full support for Light Mode, Dark Mode, and System Theme preferences across all screens.
@@ -54,7 +52,7 @@ Extracted directly from the official institutional schedule:
 
 1. **Local Profile & Onboarding**:
    - First-time setup allows students to enter Name, Department, Semester, and Section.
-   - Student can choose to start with a blank personal timetable or opt into Demo Mode.
+   - Student starts with a blank personal timetable, or imports their timetable / calendar PDFs.
 2. **User Timetable Setup (Manual Editor)**:
    - Full manual weekly timetable creation and management.
    - Weekday selector (Monday to Saturday).
@@ -126,7 +124,7 @@ Open your browser at `http://localhost:3000`.
 ```bash
 npm run test
 ```
-Executes all 26 automated unit and integration tests covering the schedule engine, override precedence, baseline invariance, and user/demo data isolation.
+Executes all 26 automated unit and integration tests covering the schedule engine, override precedence, baseline invariance, and user data persistence.
 
 ### Production Build
 ```bash
@@ -152,9 +150,10 @@ The test suite validates 26 automated test scenarios across two test files:
   - Date-specific source-day reassignment
   - Real-time happening/upcoming/completed status computation
   - Gap detection for morning tea and afternoon lunch breaks
-- `src/tests/dataIsolation.test.ts` (2 tests):
-  - Fresh install starts completely unconfigured without demo data
-  - Full 7-step isolation scenario: creating user profile, adding timetable, adding calendar event, entering demo mode, mutating demo data, resetting demo data, exiting demo mode, and asserting 100% preservation of original user data.
+- `src/tests/dataIsolation.test.ts` (3 tests):
+  - Fresh install starts completely unconfigured, with no sample data
+  - The student's profile, timetable and calendar save and reload unchanged
+  - No demo/sample data source remains in storage
 
 ---
 
@@ -167,7 +166,7 @@ The test suite validates 26 automated test scenarios across two test files:
 | **Manual Calendar Setup** | ✅ Implemented & Tested | Add/edit/delete holidays, day orders, exams, vacations via modal. |
 | **PDF Timetable Import** | ❌ Not Implemented | Untested/unreliable for non-standard visual grids; manual editor + JSON import/export is the supported path. |
 | **PDF Calendar Import** | ❌ Not Implemented | Untested/unreliable for complex table layouts; manual event editor + JSON import/export is the supported path. |
-| **User / Demo Isolation** | ✅ Implemented & Tested | Strictly isolated storage namespaces; verified in automated tests. |
+| **Demo Mode** | 🗑️ Removed | The app only shows the student's own data. |
 | **Theme (Light/Dark/System)** | ✅ Implemented & Tested | Sapphire & Royal Cobalt palette with full theme switching. |
 | **Expo Metro Bundle** | ✅ Implemented & Tested | Exported via `npx expo export -p web` (2,097 modules bundled). |
 | **Android APK Status** | ⚠️ Blocked Locally | Local build blocked by missing Android SDK (`ANDROID_HOME`) and Gradle in this Windows environment; cloud EAS build requires interactive Expo login. JavaScript bundle and assets are verified and buildable. |

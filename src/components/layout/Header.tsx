@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSchedule } from '../../context/ScheduleContext';
-import { Clock, Calendar, Sparkles, SlidersHorizontal } from 'lucide-react';
+import { Clock, Calendar, SlidersHorizontal } from 'lucide-react';
 import { formatDatePretty } from '../../core/timeUtils';
 
 interface HeaderProps {
@@ -8,7 +8,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => {
-  const { settings, activeDate, currentSimulatedTime, resetToDemo } = useSchedule();
+  const { settings, activeDate, currentSimulatedTime } = useSchedule();
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
@@ -35,16 +35,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => {
 
         {/* Action Controls */}
         <div className="flex items-center space-x-2">
-          {/* Quick Demo Data Loader Button */}
-          <button
-            onClick={resetToDemo}
-            title="Reload Sample Timetable & Calendar"
-            className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 transition-colors border border-brand-200/80 active:scale-95"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-            <span>Sample Data</span>
-          </button>
-
           {/* Settings / Options button */}
           <button
             onClick={onOpenSettings}

@@ -34,7 +34,6 @@ interface ScheduleContextType {
   updateSettings: (newSettings: Partial<AppSettings>) => void;
   setSimulatedDate: (isoDate: string, timeStr?: string) => void;
   clearSimulation: () => void;
-  resetToDemo: () => void;
   clearAllData: () => void;
   exportData: () => string;
   importData: (jsonStr: string) => { success: boolean; errors: string[] };
@@ -220,16 +219,6 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setActiveDate(getTodayIsoString());
   };
 
-  const resetToDemo = () => {
-    const fresh = localStorageService.resetToDemo();
-    setData(fresh);
-    setActiveDate(
-      fresh.settings.isSimulationActive && fresh.settings.simulatedDateTime
-        ? fresh.settings.simulatedDateTime.split('T')[0]
-        : getTodayIsoString()
-    );
-  };
-
   const clearAllData = () => {
     localStorageService.clearAllData();
     setData(prev => ({
@@ -280,7 +269,6 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateSettings,
         setSimulatedDate,
         clearSimulation,
-        resetToDemo,
         clearAllData,
         exportData,
         importData

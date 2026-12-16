@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMobileSchedule } from '../context/MobileScheduleContext';
 import { useTheme } from '../theme/theme';
 import { Header } from './components/Header';
-import { DemoModeBanner } from './components/DemoModeBanner';
 import { TabBar } from './components/TabBar';
 
 // Screens
@@ -28,7 +27,7 @@ export const MobileApp: React.FC = () => {
     );
   }
 
-  // Show onboarding screen on clean install until completed or demo chosen
+  // Show onboarding screen on clean install until completed
   if (!hasOnboarded) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
@@ -45,8 +44,6 @@ export const MobileApp: React.FC = () => {
       {/* App Header */}
       <Header />
 
-      {/* Demo Mode / Simulation banner */}
-      <DemoModeBanner />
 
       {/* Active Screen View */}
       <View style={styles.screenContainer}>

@@ -2,8 +2,6 @@ import { WeeklyTimetable } from '../types/timetable';
 import { AcademicCalendar } from '../types/calendar';
 import { DateOverride } from '../types/override';
 import { AppSettings } from '../types/schedule';
-import { DEMO_TIMETABLE } from '../data/demoTimetable';
-import { DEMO_CALENDAR, DEMO_OVERRIDES } from '../data/demoCalendar';
 import { validateTimetable, validateCalendar, validateOverrides } from '../core/validator';
 
 const STORAGE_KEYS = {
@@ -23,8 +21,23 @@ export const DEFAULT_SETTINGS: AppSettings = {
   simulatedDateTime: '2026-09-16T09:15:00'
 };
 
+// Fresh empty data. The desktop view used to seed (and fall back to) a
+// bundled sample timetable; it now starts empty like the mobile app.
+// Data already saved on a device is left exactly as it is.
+const emptyTimetable = (): WeeklyTimetable => ({
+  id: 'empty-timetable',
+  name: 'My Timetable',
+  academicTerm: 'Current Semester',
+  classes: []
+});
+const emptyCalendar = (): AcademicCalendar => ({
+  id: 'empty-calendar',
+  name: 'My Academic Calendar',
+  entries: []
+});
+
 export const localStorageService = {
-  // Check if initial data has seeded; if not, seeds demo data
+  // First run: start with empty data
   initializeStorage(): {
     timetable: WeeklyTimetable;
     calendar: AcademicCalendar;
@@ -34,18 +47,15 @@ export const localStorageService = {
     const hasSeeded = localStorage.getItem(STORAGE_KEYS.HAS_SEEDED);
 
     if (!hasSeeded) {
-      this.saveTimetable(DEMO_TIMETABLE);
-      this.saveCalendar(DEMO_CALENDAR);
-      this.saveOverrides(DEMO_OVERRIDES);
+      const timetable = emptyTimetable();
+      const calendar = emptyCalendar();
+      this.saveTimetable(timetable);
+      this.saveCalendar(calendar);
+      this.saveOverrides([]);
       this.saveSettings(DEFAULT_SETTINGS);
       localStorage.setItem(STORAGE_KEYS.HAS_SEEDED, 'true');
 
-      return {
-        timetable: DEMO_TIMETABLE,
-        calendar: DEMO_CALENDAR,
-        overrides: DEMO_OVERRIDES,
-        settings: DEFAULT_SETTINGS
-      };
+      return { timetable, calendar, overrides: [], settings: DEFAULT_SETTINGS };
     }
 
     return {
@@ -59,12 +69,12 @@ export const localStorageService = {
   loadTimetable(): WeeklyTimetable {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.TIMETABLE);
-      if (!raw) return DEMO_TIMETABLE;
+      if (!raw) return emptyTimetable();
       const parsed = JSON.parse(raw);
       const validation = validateTimetable(parsed);
-      return validation.isValid && validation.data ? validation.data : DEMO_TIMETABLE;
+      return validation.isValid && validation.data ? validation.data : emptyTimetable();
     } catch {
-      return DEMO_TIMETABLE;
+      return emptyTimetable();
     }
   },
 
@@ -75,12 +85,12 @@ export const localStorageService = {
   loadCalendar(): AcademicCalendar {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.CALENDAR);
-      if (!raw) return DEMO_CALENDAR;
+      if (!raw) return emptyCalendar();
       const parsed = JSON.parse(raw);
       const validation = validateCalendar(parsed);
-      return validation.isValid && validation.data ? validation.data : DEMO_CALENDAR;
+      return validation.isValid && validation.data ? validation.data : emptyCalendar();
     } catch {
-      return DEMO_CALENDAR;
+      return emptyCalendar();
     }
   },
 
@@ -91,12 +101,12 @@ export const localStorageService = {
   loadOverrides(): DateOverride[] {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.OVERRIDES);
-      if (!raw) return DEMO_OVERRIDES;
+      if (!raw) return [];
       const parsed = JSON.parse(raw);
       const validation = validateOverrides(parsed);
-      return validation.isValid && validation.data ? validation.data : DEMO_OVERRIDES;
+      return validation.isValid && validation.data ? validation.data : [];
     } catch {
-      return DEMO_OVERRIDES;
+      return [];
     }
   },
 
@@ -119,43 +129,10 @@ export const localStorageService = {
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
   },
 
-  resetToDemo(): {
-    timetable: WeeklyTimetable;
-    calendar: AcademicCalendar;
-    overrides: DateOverride[];
-    settings: AppSettings;
-  } {
-    this.saveTimetable(DEMO_TIMETABLE);
-    this.saveCalendar(DEMO_CALENDAR);
-    this.saveOverrides(DEMO_OVERRIDES);
-    this.saveSettings(DEFAULT_SETTINGS);
-    localStorage.setItem(STORAGE_KEYS.HAS_SEEDED, 'true');
-
-    return {
-      timetable: DEMO_TIMETABLE,
-      calendar: DEMO_CALENDAR,
-      overrides: DEMO_OVERRIDES,
-      settings: DEFAULT_SETTINGS
-    };
-  },
-
   clearAllData(): void {
-    const emptyTimetable: WeeklyTimetable = {
-      id: 'empty-timetable',
-      name: 'My Timetable',
-      academicTerm: 'Current Semester',
-      classes: []
-    };
-    const emptyCalendar: AcademicCalendar = {
-      id: 'empty-calendar',
-      name: 'My Academic Calendar',
-      entries: []
-    };
-    const emptyOverrides: DateOverride[] = [];
-
-    this.saveTimetable(emptyTimetable);
-    this.saveCalendar(emptyCalendar);
-    this.saveOverrides(emptyOverrides);
+    this.saveTimetable(emptyTimetable());
+    this.saveCalendar(emptyCalendar());
+    this.saveOverrides([]);
   },
 
   exportFullBackup(): string {

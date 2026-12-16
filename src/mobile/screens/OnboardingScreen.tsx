@@ -20,7 +20,6 @@ import {
   FileText,
   CalendarCheck,
   Edit3,
-  Sparkles,
   ArrowRight,
 } from 'lucide-react-native';
 import { DropdownSelect, DropdownOption } from '../components/common/DropdownSelect';
@@ -71,7 +70,6 @@ const ACADEMIC_YEAR_OPTIONS: DropdownOption[] = [
 export const OnboardingScreen: React.FC = () => {
   const {
     completeOnboarding,
-    enterDemoMode,
     importTimetableClasses,
     importCalendarEntries,
   } = useMobileSchedule();
@@ -143,16 +141,6 @@ export const OnboardingScreen: React.FC = () => {
     setIsSubmitting(true);
     try {
       await completeOnboarding(getProfilePayload());
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Action 4: Demo Mode
-  const handleStartDemo = async () => {
-    setIsSubmitting(true);
-    try {
-      await enterDemoMode();
     } finally {
       setIsSubmitting(false);
     }
@@ -320,25 +308,6 @@ export const OnboardingScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Demo Mode Action */}
-        <View style={[styles.demoCard, { backgroundColor: colors.surface, borderColor: '#FCD34D' }]}>
-          <View style={styles.demoHeader}>
-            <Sparkles size={18} color="#D97706" />
-            <Text style={[styles.demoTitle, { color: '#92400E' }]}>Demo Mode (Sample Reference Data)</Text>
-          </View>
-          <Text style={[styles.demoDesc, { color: colors.textSecondary }]}>
-            Explore NextClass immediately using pre-loaded CSE-C sample timetable and 2026–27 academic calendar. Strictly isolated from personal data.
-          </Text>
-          <TouchableOpacity
-            style={[styles.demoBtn, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}
-            onPress={handleStartDemo}
-            disabled={isSubmitting}
-            activeOpacity={0.8}
-          >
-            <Sparkles size={16} color="#B45309" />
-            <Text style={styles.demoBtnText}>Explore Demo Mode</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
 
       {/* Timetable Review Modal */}
@@ -509,39 +478,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
     lineHeight: 16,
-  },
-  demoCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-  },
-  demoHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  demoTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  demoDesc: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginBottom: 12,
-  },
-  demoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 11,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  demoBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#92400E',
   },
 });

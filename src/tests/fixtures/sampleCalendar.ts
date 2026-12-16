@@ -1,5 +1,6 @@
-import { AcademicCalendar } from '../types/calendar';
-import { DateOverride } from '../types/override';
+// Sample data used only by tests (formerly the app's Demo Mode data).
+import { AcademicCalendar } from '../../types/calendar';
+import { DateOverride } from '../../types/override';
 
 export const DEMO_CALENDAR: AcademicCalendar = {
   id: 'demo-calendar-2026-odd',

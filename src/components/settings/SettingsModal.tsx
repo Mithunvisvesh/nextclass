@@ -2,7 +2,6 @@ import React, { useState, useRef } from 'react';
 import { useSchedule } from '../../context/ScheduleContext';
 import { 
   X, 
-  Sparkles, 
   Download, 
   Upload, 
   Trash2, 
@@ -12,8 +11,7 @@ import {
   Sliders, 
   BookOpen,
   Building,
-  RotateCcw
-} from 'lucide-react';
+  } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -24,7 +22,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const { 
     settings, 
     updateSettings, 
-    resetToDemo, 
     clearAllData, 
     exportData, 
     importData, 
@@ -90,7 +87,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           <div className="flex items-center space-x-2">
             <Sliders className="w-5 h-5 text-brand-600" />
             <h3 className="text-lg font-bold text-slate-900">
-              Settings & Demo Controls
+              Settings
             </h3>
           </div>
           <button
@@ -99,29 +96,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           >
             <X className="w-5 h-5" />
           </button>
-        </div>
-
-        {/* Demo Data Quick Action */}
-        <div className="p-4 rounded-xl bg-gradient-to-r from-brand-50 to-indigo-50/50 border border-brand-200 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-brand-600" />
-              <span className="font-bold text-slate-900">Bundled Demo Data</span>
-            </div>
-            <button
-              onClick={() => {
-                resetToDemo();
-                alert('Sample timetable, academic calendar, and overrides loaded successfully!');
-              }}
-              className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold transition-colors active:scale-95 shadow-xs"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Load Sample Timetable</span>
-            </button>
-          </div>
-          <p className="text-slate-600 leading-relaxed text-[11px]">
-            Restores the sample 5th Semester CSE schedule and Odd Semester academic calendar (with holidays, Oct 1 special timetable, and date overrides) for grading demonstrations.
-          </p>
         </div>
 
         {/* Backup: Import / Export */}

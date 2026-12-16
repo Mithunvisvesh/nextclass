@@ -1,4 +1,5 @@
-import { WeeklyTimetable } from '../types/timetable';
+// Sample data used only by tests (formerly the app's Demo Mode data).
+import { WeeklyTimetable } from '../../types/timetable';
 
 /**
  * RECONSTRUCTED SAMPLE TIMETABLE

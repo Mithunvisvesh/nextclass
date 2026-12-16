@@ -4,12 +4,11 @@ import {
   UserProfile,
   AppStateData,
   EMPTY_PROFILE,
-  DEMO_PROFILE,
 } from '../storage/mobileStorage';
 import { TimetableClass } from '../types/timetable';
 import { CalendarEntry } from '../types/calendar';
 
-describe('Data Isolation & User Schedule Invariance', () => {
+describe('User data persistence (no demo data)', () => {
   beforeEach(async () => {
     // Clear storage for clean test slate
     await mobileStorageService.saveUserData({
@@ -18,25 +17,21 @@ describe('Data Isolation & User Schedule Invariance', () => {
       calendar: { id: 'usr-cal', name: 'My Calendar', entries: [] },
       overrides: [],
     });
-    await mobileStorageService.resetDemoData();
-    await mobileStorageService.setActiveMode('user');
     await mobileStorageService.setHasOnboarded(false);
   });
 
   it('verifies fresh install starts unconfigured without demo data', async () => {
     const hasOnboarded = await mobileStorageService.getHasOnboarded();
-    const activeMode = await mobileStorageService.getActiveMode();
     const userData = await mobileStorageService.loadUserData();
 
     expect(hasOnboarded).toBe(false);
-    expect(activeMode).toBe('user');
     expect(userData.profile.name).toBe('');
     expect(userData.timetable.classes.length).toBe(0);
     expect(userData.calendar.entries.length).toBe(0);
     expect(userData.overrides.length).toBe(0);
   });
 
-  it('executes exact 7-step isolation scenario without data loss', async () => {
+  it('saves and reloads the student\'s own data unchanged', async () => {
     // Step 1: Create a local user profile
     const customProfile: UserProfile = {
       name: 'Priya Sharma',
@@ -98,46 +93,8 @@ describe('Data Isolation & User Schedule Invariance', () => {
     expect(loadedUser.calendar.entries.length).toBe(1);
     expect(loadedUser.calendar.entries[0].title).toBe('Department AI Symposium');
 
-    // Step 4: Enter Demo Mode
-    await mobileStorageService.setActiveMode('demo');
-    const mode = await mobileStorageService.getActiveMode();
-    expect(mode).toBe('demo');
-
-    let demoData = await mobileStorageService.loadDemoData();
-    expect(demoData.profile.name).toBe(DEMO_PROFILE.name);
-    expect(demoData.timetable.classes.length).toBeGreaterThan(0); // Loaded CSE-C demo timetable
-
-    // Step 5: Modify demo data (add class, delete class in demo mode)
-    const modifiedDemoClasses = [
-      ...demoData.timetable.classes,
-      {
-        id: 'demo-extra-hackathon',
-        courseCode: 'HACK99',
-        courseName: 'Hackathon Prep',
-        faculty: 'Faculty Mentor',
-        dayOfWeek: 'Wednesday' as const,
-        startTime: '16:00',
-        endTime: '17:00',
-        room: 'Auditorium',
-        type: 'activity' as const,
-      },
-    ];
-    demoData.timetable.classes = modifiedDemoClasses;
-    await mobileStorageService.saveDemoData(demoData);
-
-    // Verify demo data was modified
-    const reloadedDemo = await mobileStorageService.loadDemoData();
-    expect(reloadedDemo.timetable.classes.some(c => c.id === 'demo-extra-hackathon')).toBe(true);
-
-    // Step 6: Reset / Exit Demo Mode
-    await mobileStorageService.resetDemoData();
-    await mobileStorageService.setActiveMode('user');
-
-    // Step 7: Confirm the user's original timetable and calendar are completely UNCHANGED!
+    // Reload again (as on the next launch) and confirm nothing changed
     loadedUser = await mobileStorageService.loadUserData();
-    const finalMode = await mobileStorageService.getActiveMode();
-
-    expect(finalMode).toBe('user');
     expect(loadedUser.profile.name).toBe('Priya Sharma');
     expect(loadedUser.profile.course).toBe('B.Tech AI & Data Science');
     expect(loadedUser.timetable.classes.length).toBe(1);
@@ -147,6 +104,12 @@ describe('Data Isolation & User Schedule Invariance', () => {
     expect(loadedUser.calendar.entries.length).toBe(1);
     expect(loadedUser.calendar.entries[0].id).toBe('custom-event-1');
     expect(loadedUser.calendar.entries[0].title).toBe('Department AI Symposium');
-    expect(loadedUser.timetable.classes.some(c => c.id === 'demo-extra-hackathon')).toBe(false);
+  });
+
+  it('no longer offers any demo/sample data source', () => {
+    const api = mobileStorageService as unknown as Record<string, unknown>;
+    for (const name of ['loadDemoData', 'saveDemoData', 'resetDemoData', 'resetDemoDataToDefaults', 'getActiveMode', 'setActiveMode']) {
+      expect(api[name], name).toBeUndefined();
+    }
   });
 });

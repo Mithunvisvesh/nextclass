@@ -2,8 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { WeeklyTimetable } from '../types/timetable';
 import { AcademicCalendar } from '../types/calendar';
 import { DateOverride } from '../types/override';
-import { DEMO_TIMETABLE } from '../data/demoTimetable';
-import { DEMO_CALENDAR, DEMO_OVERRIDES } from '../data/demoCalendar';
 import { validateTimetable, validateCalendar, validateOverrides } from '../core/validator';
 
 export interface UserProfile {
@@ -19,7 +17,6 @@ export interface UserProfile {
 }
 
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type AppMode = 'user' | 'demo';
 
 export interface AppStateData {
   profile: UserProfile;
@@ -39,30 +36,16 @@ export const EMPTY_PROFILE: UserProfile = {
   createdAt: new Date().toISOString()
 };
 
-export const DEMO_PROFILE: UserProfile = {
-  name: 'Alex Student',
-  institution: 'Amrita School of Computing',
-  course: 'Computer Science & Engineering',
-  department: 'Computer Science & Engineering',
-  semester: 'Semester 5',
-  section: 'Section C',
-  academicYear: '2026–27',
-  studentId: 'BL.EN.U4CSE23000',
-  createdAt: '2026-07-27T08:00:00Z'
-};
-
+// Keys once used by the removed Demo Mode (nextclass_active_mode and
+// nextclass_demo_*) are no longer read or written. Existing copies on a
+// device are left alone; they only ever held sample data.
 const STORAGE_KEYS = {
-  ACTIVE_MODE: 'nextclass_active_mode',
   HAS_ONBOARDED: 'nextclass_has_onboarded',
   THEME_PREFERENCE: 'nextclass_theme_preference',
   USER_PROFILE: 'nextclass_user_profile',
   USER_TIMETABLE: 'nextclass_user_timetable',
   USER_CALENDAR: 'nextclass_user_calendar',
   USER_OVERRIDES: 'nextclass_user_overrides',
-  DEMO_PROFILE: 'nextclass_demo_profile',
-  DEMO_TIMETABLE: 'nextclass_demo_timetable',
-  DEMO_CALENDAR: 'nextclass_demo_calendar',
-  DEMO_OVERRIDES: 'nextclass_demo_overrides',
 };
 
 // Universal storage adapter helper (async / sync / in-memory test fallback)
@@ -122,15 +105,6 @@ export const mobileStorageService = {
     await storage.setItem(STORAGE_KEYS.HAS_ONBOARDED, value ? 'true' : 'false');
   },
 
-  async getActiveMode(): Promise<AppMode> {
-    const val = await storage.getItem(STORAGE_KEYS.ACTIVE_MODE);
-    return val === 'demo' ? 'demo' : 'user';
-  },
-
-  async setActiveMode(mode: AppMode): Promise<void> {
-    await storage.setItem(STORAGE_KEYS.ACTIVE_MODE, mode);
-  },
-
   async getThemePreference(): Promise<ThemePreference> {
     const val = await storage.getItem(STORAGE_KEYS.THEME_PREFERENCE);
     if (val === 'light' || val === 'dark' || val === 'system') return val;
@@ -141,7 +115,7 @@ export const mobileStorageService = {
     await storage.setItem(STORAGE_KEYS.THEME_PREFERENCE, theme);
   },
 
-  // --- USER DATA NAMESPACE (Pristine, never overwritten by Demo Mode) ---
+  // --- USER DATA ---
   async loadUserData(): Promise<AppStateData> {
     let profile = EMPTY_PROFILE;
     let timetable: WeeklyTimetable = { id: 'user-timetable', name: 'My Timetable', academicTerm: 'Current Term', classes: [] };
@@ -191,53 +165,6 @@ export const mobileStorageService = {
     await storage.setItem(STORAGE_KEYS.USER_TIMETABLE, JSON.stringify(data.timetable));
     await storage.setItem(STORAGE_KEYS.USER_CALENDAR, JSON.stringify(data.calendar));
     await storage.setItem(STORAGE_KEYS.USER_OVERRIDES, JSON.stringify(data.overrides));
-  },
-
-  // --- DEMO DATA NAMESPACE (Strictly isolated) ---
-  async loadDemoData(): Promise<AppStateData> {
-    let profile = DEMO_PROFILE;
-    let timetable = DEMO_TIMETABLE;
-    let calendar = DEMO_CALENDAR;
-    let overrides = DEMO_OVERRIDES;
-
-    try {
-      const rawTimetable = await storage.getItem(STORAGE_KEYS.DEMO_TIMETABLE);
-      if (rawTimetable) timetable = JSON.parse(rawTimetable);
-    } catch {}
-
-    try {
-      const rawCalendar = await storage.getItem(STORAGE_KEYS.DEMO_CALENDAR);
-      if (rawCalendar) calendar = JSON.parse(rawCalendar);
-    } catch {}
-
-    try {
-      const rawOverrides = await storage.getItem(STORAGE_KEYS.DEMO_OVERRIDES);
-      if (rawOverrides) overrides = JSON.parse(rawOverrides);
-    } catch {}
-
-    return { profile, timetable, calendar, overrides };
-  },
-
-  async saveDemoData(data: AppStateData): Promise<void> {
-    await storage.setItem(STORAGE_KEYS.DEMO_TIMETABLE, JSON.stringify(data.timetable));
-    await storage.setItem(STORAGE_KEYS.DEMO_CALENDAR, JSON.stringify(data.calendar));
-    await storage.setItem(STORAGE_KEYS.DEMO_OVERRIDES, JSON.stringify(data.overrides));
-  },
-
-  async resetDemoDataToDefaults(): Promise<AppStateData> {
-    await storage.setItem(STORAGE_KEYS.DEMO_TIMETABLE, JSON.stringify(DEMO_TIMETABLE));
-    await storage.setItem(STORAGE_KEYS.DEMO_CALENDAR, JSON.stringify(DEMO_CALENDAR));
-    await storage.setItem(STORAGE_KEYS.DEMO_OVERRIDES, JSON.stringify(DEMO_OVERRIDES));
-    return {
-      profile: DEMO_PROFILE,
-      timetable: DEMO_TIMETABLE,
-      calendar: DEMO_CALENDAR,
-      overrides: DEMO_OVERRIDES
-    };
-  },
-
-  async resetDemoData(): Promise<AppStateData> {
-    return this.resetDemoDataToDefaults();
   },
 
   // --- BACKUP JSON EXPORT / IMPORT ---

@@ -1,14 +1,13 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useMobileSchedule } from '../../context/MobileScheduleContext';
-import { Clock, Sun, Moon, Sparkles, UserCheck } from 'lucide-react-native';
+import { Clock, Sun, Moon, UserCheck } from 'lucide-react-native';
 
 export const Header: React.FC = () => {
   const { 
     theme, 
     themePreference, 
     setThemePreference, 
-    activeMode, 
     profile, 
     setActiveTab 
   } = useMobileSchedule();
@@ -23,8 +22,6 @@ export const Header: React.FC = () => {
     }
   };
 
-  const isDemo = activeMode === 'demo';
-
   return (
     <View style={[styles.headerContainer, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
       {/* Brand & Tagline */}
@@ -35,17 +32,6 @@ export const Header: React.FC = () => {
         <View style={styles.titleContainer}>
           <View style={styles.titleRow}>
             <Text style={[styles.titleText, { color: theme.text }]}>NextClass</Text>
-            <View style={[
-              styles.modePill, 
-              { backgroundColor: isDemo ? theme.warningLight : theme.primaryLight }
-            ]}>
-              <Text style={[
-                styles.modePillText, 
-                { color: isDemo ? theme.warning : theme.primary }
-              ]}>
-                {isDemo ? 'DEMO' : 'ACTIVE'}
-              </Text>
-            </View>
           </View>
           <Text style={[styles.taglineText, { color: theme.textMuted }]}>
             {profile.name ? `${profile.name} • ${profile.course || "Know what's next"}` : "Know what's next."}
@@ -116,17 +102,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     letterSpacing: -0.3,
-  },
-  modePill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  modePillText: {
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   taglineText: {
     fontSize: 11,

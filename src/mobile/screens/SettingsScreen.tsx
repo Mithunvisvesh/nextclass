@@ -16,16 +16,13 @@ import { ProfileModal } from '../components/modals/ProfileModal';
 import { ThemePreference } from '../../storage/mobileStorage';
 import {
   User,
-  Sparkles,
   Moon,
   Sun,
   Smartphone,
   Play,
-  RotateCcw,
   Download,
   Upload,
   Trash2,
-  ShieldCheck,
   Check,
   Clock,
   Calendar,
@@ -39,10 +36,6 @@ export const SettingsScreen: React.FC = () => {
   const {
     profile,
     saveProfile,
-    activeMode,
-    enterDemoMode,
-    exitDemoMode,
-    resetDemoData,
     themePreference,
     setThemePreference,
     isSimulationActive,
@@ -166,68 +159,6 @@ export const SettingsScreen: React.FC = () => {
           <Text style={[styles.outlineBtnText, { color: colors.text }]}>Edit Profile</Text>
           <ChevronRight size={14} color={colors.textSecondary} />
         </TouchableOpacity>
-      </View>
-
-      {/* 2. App Mode & Strict Data Isolation */}
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.cardHeader}>
-          <Sparkles size={20} color={colors.primary} />
-          <Text style={[styles.cardTitle, { color: colors.text }]}>App Mode & Isolation</Text>
-        </View>
-
-        <View style={styles.modeStatusRow}>
-          <Text style={[styles.modeLabel, { color: colors.textSecondary }]}>Active Workspace:</Text>
-          <View
-            style={[
-              styles.modeBadge,
-              { backgroundColor: activeMode === 'demo' ? '#FEF3C7' : '#DBEAFE' },
-            ]}
-          >
-            <Text
-              style={[
-                styles.modeBadgeText,
-                { color: activeMode === 'demo' ? '#B45309' : '#1E40AF' },
-              ]}
-            >
-              {activeMode === 'demo' ? 'DEMO MODE (CSE-C Sample)' : 'PERSONAL WORKSPACE'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={[styles.isolationBox, { backgroundColor: colors.surfaceVariant }]}>
-          <ShieldCheck size={16} color={colors.primary} />
-          <Text style={[styles.isolationText, { color: colors.textSecondary }]}>
-            Isolated Storage: Demo Mode runs in a separate sandbox. Switching or resetting demo data
-            will never affect your personal schedule.
-          </Text>
-        </View>
-
-        {activeMode === 'demo' ? (
-          <View style={styles.btnRow}>
-            <TouchableOpacity
-              style={[styles.primaryBtn, { backgroundColor: colors.primary, flex: 1 }]}
-              onPress={exitDemoMode}
-            >
-              <User size={16} color="#FFFFFF" />
-              <Text style={styles.primaryBtnText}>Exit to Personal Schedule</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.dangerBtn, { backgroundColor: '#FEE2E2' }]}
-              onPress={resetDemoData}
-            >
-              <RotateCcw size={16} color="#DC2626" />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <TouchableOpacity
-            style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-            onPress={enterDemoMode}
-          >
-            <Sparkles size={16} color="#FFFFFF" />
-            <Text style={styles.primaryBtnText}>Explore Demo Mode (CSE-C)</Text>
-          </TouchableOpacity>
-        )}
       </View>
 
       {/* 3. Theme Preferences (No purple AI theme!) */}
@@ -576,38 +507,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
-  modeStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  modeLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  modeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  modeBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  isolationBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-    marginBottom: 12,
-  },
-  isolationText: {
-    flex: 1,
-    fontSize: 11,
-    lineHeight: 15,
-  },
   themeRow: {
     flexDirection: 'row',
     gap: 8,
@@ -721,12 +620,6 @@ const styles = StyleSheet.create({
   outlineBtnText: {
     fontSize: 13,
     fontWeight: '700',
-  },
-  dangerBtn: {
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   dangerBtnFull: {
     flexDirection: 'row',

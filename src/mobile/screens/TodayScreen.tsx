@@ -26,8 +26,7 @@ import {
   CheckCircle2,
   FileText,
   CalendarCheck,
-  RotateCcw,
-} from 'lucide-react-native';
+  } from 'lucide-react-native';
 import {
   formatDatePretty,
   formatTime12Hour,
@@ -47,9 +46,6 @@ export const TodayScreen: React.FC = () => {
     tomorrowSchedule,
     setActiveTab,
     simulatedTime,
-    enterDemoMode,
-    exitDemoMode,
-    activeMode,
     timetable,
     overrides,
     calendar,
@@ -153,23 +149,6 @@ export const TodayScreen: React.FC = () => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Explicit Demo Data Label */}
-        {activeMode === 'demo' && (
-          <View style={[styles.demoModeBanner, { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' }]}>
-            <View style={styles.demoBannerHeader}>
-              <Sparkles size={16} color="#D97706" />
-              <Text style={styles.demoBannerTitle}>Demo Data (Sample Reference)</Text>
-            </View>
-            <Text style={styles.demoBannerDesc}>
-              Showing sample CSE-C timetable and 2026–27 academic calendar. Strictly isolated from your personal schedule.
-            </Text>
-            <TouchableOpacity style={styles.demoSwitchBtn} onPress={exitDemoMode} activeOpacity={0.8}>
-              <RotateCcw size={14} color="#92400E" />
-              <Text style={styles.demoSwitchText}>Switch to Personal Schedule</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
         {/* Date & Schedule Subtitle */}
         <View style={styles.dateHeader}>
           <View style={styles.dateTitleWrap}>
@@ -554,44 +533,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 24,
-  },
-  demoModeBanner: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
-    marginBottom: 12,
-  },
-  demoBannerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  demoBannerTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#92400E',
-  },
-  demoBannerDesc: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: '#78350F',
-    marginBottom: 8,
-  },
-  demoSwitchBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: '#FDE68A',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 6,
-  },
-  demoSwitchText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#78350F',
   },
   dateHeader: {
     flexDirection: 'row',
