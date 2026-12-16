@@ -189,17 +189,17 @@ ol, ul { list-style: none; }
 @keyframes float { 0%, 100% { transform: translateY(-8px); } 50% { transform: translateY(8px); } }
 
 /* Hero entrance: the type de-blurs in, the phones rise and fan out. */
-.js .hero-copy > * { animation: rise 1.2s var(--ease) both; }
-.js .hero-copy > :nth-child(2) { animation-delay: 0.1s; }
-.js .hero-copy > :nth-child(3) { animation-delay: 0.25s; }
-.js .hero-copy > :nth-child(n + 4) { animation-delay: 0.4s; }
-.js .fan .center { animation: phone-in 1.6s var(--ease) 0.35s both; }
-.js .fan .left { animation: fan-left 1.5s var(--ease) 0.7s both; }
-.js .fan .right { animation: fan-right 1.5s var(--ease) 0.7s both; }
-.js .fan .chip-float { animation: pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both, float 6s ease-in-out 1.8s infinite; }
-.js .fan .cf1 { animation-delay: 1.2s, 2s; }
-.js .fan .cf2 { animation-delay: 1.35s, 2.2s; }
-.js .fan .cf3 { animation-delay: 1.5s, 2.4s; }
+.hero-copy > * { animation: rise 1.2s var(--ease) both; }
+.hero-copy > :nth-child(2) { animation-delay: 0.1s; }
+.hero-copy > :nth-child(3) { animation-delay: 0.25s; }
+.hero-copy > :nth-child(n + 4) { animation-delay: 0.4s; }
+.fan .center { animation: phone-in 1.6s var(--ease) 0.35s both; }
+.fan .left { animation: fan-left 1.5s var(--ease) 0.7s both; }
+.fan .right { animation: fan-right 1.5s var(--ease) 0.7s both; }
+.fan .chip-float { animation: pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both, float 6s ease-in-out 1.8s infinite; }
+.fan .cf1 { animation-delay: 1.2s, 2s; }
+.fan .cf2 { animation-delay: 1.35s, 2.2s; }
+.fan .cf3 { animation-delay: 1.5s, 2.4s; }
 @keyframes rise { from { opacity: 0; transform: translateY(26px); filter: blur(12px); } }
 @keyframes phone-in { from { opacity: 0; transform: translateY(180px); } }
 @keyframes fan-left { from { opacity: 0; transform: translateX(0) scale(0.8); } }
@@ -239,8 +239,8 @@ ol, ul { list-style: none; }
 .statement { padding: clamp(110px, 16vh, 220px) 0; }
 .statement p { font-size: clamp(28px, 4.2vw, 76px); line-height: 1.12; letter-spacing: -0.035em; font-weight: 700; max-width: 23ch; }
 .statement .w { transition: color 0.5s ease; }
-.js:not(.still) .statement .w { color: #262a33; }
-.js:not(.still) .statement .w.lit { color: var(--ink); }
+.live:not(.still) .statement .w { color: #262a33; }
+.live:not(.still) .statement .w.lit { color: var(--ink); }
 
 /* -------------------------------------------------------------------- story */
 .story { position: relative; }
@@ -258,25 +258,25 @@ ol, ul { list-style: none; }
 .shot:not(:first-child) { display: none; }
 
 /* With scripts on: the section pins and the steps play through as you scroll. */
-.js .story { height: 320vh; }
-.js .story-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 0; }
-.js .story-in { width: min(100%, var(--max)); }
-.js .steps { display: block; position: relative; height: clamp(300px, 26vw, 440px); }
-.js .step { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: translateY(30px); transition: opacity 0.5s ease, transform 0.6s var(--ease); pointer-events: none; }
-.js .step.is-active { opacity: 1; transform: none; pointer-events: auto; }
-.js .step.is-past { transform: translateY(-30px); }
-.js .progress { display: flex; }
-.js .shot:not(:first-child) { display: block; }
-.js .shot { opacity: 0; transform: scale(1.04); transition: opacity 0.5s ease, transform 0.7s var(--ease); }
-.js .shot.is-active { opacity: 1; transform: none; }
-.js .story-phone[data-at="1"] { transform: perspective(1600px) rotateY(-12deg) rotateX(4deg); }
-.js .story-phone[data-at="2"] { transform: perspective(1600px) rotateY(8deg); }
+.live .story { height: 320vh; }
+.live .story-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 0; }
+.live .story-in { width: min(100%, var(--max)); }
+.live .steps { display: block; position: relative; height: clamp(300px, 26vw, 440px); }
+.live .step { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: translateY(30px); transition: opacity 0.5s ease, transform 0.6s var(--ease); pointer-events: none; }
+.live .step.is-active { opacity: 1; transform: none; pointer-events: auto; }
+.live .step.is-past { transform: translateY(-30px); }
+.live .progress { display: flex; }
+.live .shot:not(:first-child) { display: block; }
+.live .shot { opacity: 0; transform: scale(1.04); transition: opacity 0.5s ease, transform 0.7s var(--ease); }
+.live .shot.is-active { opacity: 1; transform: none; }
+.live .story-phone[data-at="1"] { transform: perspective(1600px) rotateY(-12deg) rotateX(4deg); }
+.live .story-phone[data-at="2"] { transform: perspective(1600px) rotateY(8deg); }
 
 /* ---------------------------------------------------------------- sections */
 .section { padding: clamp(100px, 11vw, 200px) 0; }
 .section-head { text-align: center; }
 .rv { transition: opacity 1s var(--ease), transform 1s var(--ease); }
-.js:not(.still) .rv:not(.in) { opacity: 0; transform: translateY(40px); }
+.live:not(.still) .rv:not(.in) { opacity: 0; transform: translateY(40px); }
 
 /* -------------------------------------------------------------------- bento */
 .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(14px, 1.4vw, 22px); margin-top: clamp(50px, 5vw, 86px); }
@@ -390,13 +390,13 @@ code {
   .cf3 { left: 2%; bottom: 14%; }
   .story-in { grid-template-columns: 1fr; justify-items: center; gap: 22px; }
   .story-text { justify-self: stretch; }
-  .js .story-in { align-content: center; padding-top: 64px; }
-  .js .steps { height: 210px; }
+  .live .story-in { align-content: center; padding-top: 64px; }
+  .live .steps { height: 210px; }
   .step h3 { font-size: 30px; }
   .step p { font-size: 15.5px; margin-top: 10px; }
-  .js .progress { margin-top: 10px; }
+  .live .progress { margin-top: 10px; }
   .story-phone { --w: min(220px, 56vw); }
-  .js .story-phone { --w: min(210px, calc((100svh - 380px) * 0.46)); }
+  .live .story-phone { --w: min(210px, calc((100svh - 380px) * 0.46)); }
   .bento { grid-template-columns: 1fr; }
   .tile, .tile.w3, .tile.w4 { grid-column: auto; min-height: 0; }
   .tile .big { margin-top: 26px; }

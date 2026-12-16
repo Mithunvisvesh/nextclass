@@ -5,6 +5,8 @@
 const RELEASES_API = 'https://api.github.com/repos/Mithunvisvesh/nextclass/releases/latest';
 
 const root = document.documentElement;
+// Only now that this script is running may CSS hide content for scroll effects.
+root.classList.add('live');
 const still = root.classList.contains('still');
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 

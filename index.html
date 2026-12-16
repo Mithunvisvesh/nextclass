@@ -11,9 +11,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./src/landing/landing.css" />
-    <!-- Marks that scripts run, so scroll effects only hide content when they can also reveal it. -->
+    <!-- Scroll effects switch on from landing.ts itself (class "live"), so content is
+         never hidden when that script can't run, e.g. when this file is opened from disk. -->
     <script>
-      document.documentElement.classList.add('js');
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
     </script>
   </head>
