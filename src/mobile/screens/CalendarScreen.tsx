@@ -379,33 +379,33 @@ export const CalendarScreen: React.FC = () => {
 
         {/* Holiday Banner */}
         {scheduleForSelected.isHoliday ? (
-          <View style={[styles.holidayBox, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
-            <PartyPopper size={24} color="#059669" />
+          <View style={[styles.holidayBox, { backgroundColor: colors.successLight, borderColor: colors.successBorder }]}>
+            <PartyPopper size={24} color={colors.success} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.holidayBoxTitle, { color: '#065F46' }]}>
+              <Text style={[styles.holidayBoxTitle, { color: colors.successText }]}>
                 {scheduleForSelected.holidayTitle || 'Official College Holiday'}
               </Text>
-              <Text style={[styles.holidayBoxSub, { color: '#047857' }]}>
+              <Text style={[styles.holidayBoxSub, { color: colors.successTextMuted }]}>
                 No academic classes scheduled.
               </Text>
             </View>
           </View>
         ) : scheduleForSelected.isVacation ? (
-          <View style={[styles.holidayBox, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
-            <PartyPopper size={24} color="#059669" />
+          <View style={[styles.holidayBox, { backgroundColor: colors.successLight, borderColor: colors.successBorder }]}>
+            <PartyPopper size={24} color={colors.success} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.holidayBoxTitle, { color: '#065F46' }]}>
+              <Text style={[styles.holidayBoxTitle, { color: colors.successText }]}>
                 {scheduleForSelected.vacationTitle || 'Vacation Period'}
               </Text>
-              <Text style={[styles.holidayBoxSub, { color: '#047857' }]}>
+              <Text style={[styles.holidayBoxSub, { color: colors.successTextMuted }]}>
                 No academic classes during this break.
               </Text>
             </View>
           </View>
         ) : scheduleForSelected.isSpecialTimetable ? (
-          <View style={[styles.specialBox, { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' }]}>
-            <Sparkles size={18} color="#D97706" />
-            <Text style={[styles.specialBoxText, { color: '#92400E' }]}>
+          <View style={[styles.specialBox, { backgroundColor: colors.warningLight, borderColor: colors.warningBorder }]}>
+            <Sparkles size={18} color={colors.warning} />
+            <Text style={[styles.specialBoxText, { color: colors.warningText }]}>
               Day Order Modified: Running {scheduleForSelected.effectiveSourceDay} schedule.
             </Text>
           </View>

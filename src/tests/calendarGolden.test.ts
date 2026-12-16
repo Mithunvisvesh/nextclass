@@ -9,7 +9,8 @@ import { parseAcademicCalendar, NO_CALENDAR_ROWS_MESSAGE, suggestTeachingPeriod 
  * Every date below was checked by eye against the rendered PDF pages
  * (July–December 2026). Only entries that change what the app does or flags
  * are pinned here (holiday, special timetable, working day, exam, vacation);
- * informational "other" rows (committee meetings, marks entry, ...) may vary.
+ * informational "other" rows (committee meetings, marks entry, ...) are checked
+ * for shape (C11-C13: no counter columns, wrapped and merged cells kept whole).
  *
  * The previous text-order parser passed every count-based test while putting
  * events on the wrong dates (30 Sep and 30 Nov as holidays, 1 Oct special day
@@ -103,6 +104,55 @@ describe('Golden: reference academic calendar PDF', () => {
   it('C8: every entry is a real date inside the printed semester', () => {
     for (const e of res.entries) {
       expect(e.date >= '2026-07-01' && e.date <= '2026-12-31', e.date).toBe(true);
+    }
+  });
+
+  it('C11: instruction-day counters, "H" markers and column headings never become events', () => {
+    // July, August and November used to produce ~70 entries like "36 31", "H"
+    // and "&PG-S3" from the counter columns left of the event column.
+    for (const e of res.entries) {
+      expect(e.title, e.date).toMatch(/[A-Za-z]{3,}/);
+      expect(e.title, e.date).not.toMatch(/\b\d{1,3} \d{1,3}\b/);
+      expect(e.title, e.date).not.toMatch(/&PG-S3|S3,S5,S7$/);
+    }
+    expect(byDate('2026-08-28')).toEqual([]);
+    expect(byDate('2026-11-02')).toEqual([]);
+  });
+
+  it('C12: an event wrapped over several lines stays one event, on its own date', () => {
+    const titles = (d: string) => byDate(d).map(e => e.title);
+    expect(titles('2026-07-22')).toEqual([
+      'Deadline for change of Electives and completion of Re-registration, Runtime-redo and Contact course for all',
+    ]);
+    expect(titles('2026-08-26')).toEqual([
+      'Identifying Slow Learners and Discussion on Remedial Measures on Performance Improvement in Class/Course Committee Meetings First Year UG and PG',
+    ]);
+    expect(titles('2026-11-11')).toEqual([
+      'Pre-registration and Finalisation of attendance shortage, faculty feedback and course end survey for UG-S3,S5, S7 and PG S3',
+    ]);
+    expect(byDate('2026-11-18').find(e => e.type === 'exam')?.title).toBe(
+      'Commencement of End Semester Exam for UG-S3,S5, S7 and PG S3'
+    );
+  });
+
+  it('C13: a cell merged across several date rows is one informational event over those dates', () => {
+    const meeting = byDate('2026-08-11');
+    expect(meeting).toHaveLength(1);
+    expect(meeting[0]).toMatchObject({
+      type: 'other',
+      startDate: '2026-08-11',
+      endDate: '2026-08-13',
+      title:
+        'Identifying Slow Learners and Discussion on Remedial Measures on Performance Improvement in Class/Course Committee Meetings of UG- S3, S5, S7 and PG S3',
+    });
+    expect(byDate('2026-08-12')).toEqual([]);
+    expect(byDate('2026-08-13')).toEqual([]);
+  });
+
+  it('C14: only informational events and printed vacation ranges span several dates', () => {
+    for (const e of res.entries) {
+      if (e.type === 'other' || e.type === 'vacation') continue;
+      expect(e.endDate, `${e.date} ${e.title}`).toBeUndefined();
     }
   });
 });

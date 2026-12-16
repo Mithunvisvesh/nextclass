@@ -20,8 +20,13 @@ export interface AppThemeColors {
   primaryText: string;
   success: string;
   successLight: string;
+  successBorder: string;   // banner border on successLight
+  successText: string;     // banner heading on successLight
+  successTextMuted: string; // banner body text on successLight
   warning: string;
   warningLight: string;
+  warningBorder: string;
+  warningText: string;
   danger: string;
   dangerLight: string;
   info: string;
@@ -53,8 +58,13 @@ export const lightTheme: AppThemeColors = {
   primaryText: '#FFFFFF',
   success: '#059669',      // Emerald
   successLight: '#ECFDF5',
+  successBorder: '#6EE7B7',
+  successText: '#065F46',
+  successTextMuted: '#047857',
   warning: '#D97706',      // Warm Amber
   warningLight: '#FFFBEB',
+  warningBorder: '#FCD34D',
+  warningText: '#92400E',
   danger: '#DC2626',       // Crimson Red
   dangerLight: '#FEF2F2',
   info: '#0284C7',         // Sky Blue
@@ -86,8 +96,13 @@ export const darkTheme: AppThemeColors = {
   primaryText: '#FFFFFF',
   success: '#10B981',      // Vibrant Mint/Emerald
   successLight: '#064E3B',
+  successBorder: '#047857',
+  successText: '#D1FAE5',
+  successTextMuted: '#A7F3D0',
   warning: '#F59E0B',      // Warm Gold/Amber
   warningLight: '#451A03',
+  warningBorder: '#92400E',
+  warningText: '#FDE68A',
   danger: '#EF4444',       // Crimson
   dangerLight: '#450A0A',
   info: '#38BDF8',         // Sky Blue

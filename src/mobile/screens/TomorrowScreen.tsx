@@ -94,7 +94,7 @@ export const TomorrowScreen: React.FC = () => {
           )}
 
           {appliedOverrides.length > 0 && (
-            <View style={[styles.overrideTag, { backgroundColor: '#EFF6FF', borderColor: colors.primary }]}>
+            <View style={[styles.overrideTag, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}>
               <Text style={[styles.overrideTagText, { color: colors.primary }]}>
                 {appliedOverrides.length} override{appliedOverrides.length > 1 ? 's' : ''} applied
               </Text>
@@ -105,29 +105,29 @@ export const TomorrowScreen: React.FC = () => {
 
       {/* Holiday Announcement */}
       {isHoliday ? (
-        <View style={[styles.holidayCard, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
-          <PartyPopper size={32} color="#059669" />
-          <Text style={[styles.holidayTitle, { color: '#065F46' }]}>
+        <View style={[styles.holidayCard, { backgroundColor: colors.successLight, borderColor: colors.successBorder }]}>
+          <PartyPopper size={32} color={colors.success} />
+          <Text style={[styles.holidayTitle, { color: colors.successText }]}>
             Holiday: {holidayTitle || 'Official College Holiday'}
           </Text>
-          <Text style={[styles.holidaySub, { color: '#047857' }]}>
+          <Text style={[styles.holidaySub, { color: colors.successTextMuted }]}>
             No academic sessions are scheduled for tomorrow. Enjoy your day!
           </Text>
         </View>
       ) : isVacation ? (
-        <View style={[styles.holidayCard, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
-          <PartyPopper size={32} color="#059669" />
-          <Text style={[styles.holidayTitle, { color: '#065F46' }]}>
+        <View style={[styles.holidayCard, { backgroundColor: colors.successLight, borderColor: colors.successBorder }]}>
+          <PartyPopper size={32} color={colors.success} />
+          <Text style={[styles.holidayTitle, { color: colors.successText }]}>
             Vacation: {vacationTitle || 'Term Break'}
           </Text>
-          <Text style={[styles.holidaySub, { color: '#047857' }]}>
+          <Text style={[styles.holidaySub, { color: colors.successTextMuted }]}>
             No academic sessions during this break.
           </Text>
         </View>
       ) : isSpecialTimetable ? (
-        <View style={[styles.alertCard, { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' }]}>
-          <AlertCircle size={18} color="#D97706" />
-          <Text style={[styles.alertText, { color: '#92400E' }]}>
+        <View style={[styles.alertCard, { backgroundColor: colors.warningLight, borderColor: colors.warningBorder }]}>
+          <AlertCircle size={18} color={colors.warning} />
+          <Text style={[styles.alertText, { color: colors.warningText }]}>
             Special Schedule: {specialTimetableNote || `Running ${effectiveSourceDay} timetable`}.
           </Text>
         </View>

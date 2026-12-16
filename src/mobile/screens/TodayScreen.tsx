@@ -173,7 +173,7 @@ export const TodayScreen: React.FC = () => {
 
           {appliedOverrides.length > 0 && (
             <TouchableOpacity
-              style={[styles.overrideBadge, { backgroundColor: '#EFF6FF', borderColor: colors.primary }]}
+              style={[styles.overrideBadge, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}
               onPress={() => setActiveTab('changes')}
             >
               <Text style={[styles.overrideBadgeText, { color: colors.primary }]}>
@@ -206,33 +206,33 @@ export const TodayScreen: React.FC = () => {
 
         {/* Holiday Banner */}
         {isHoliday ? (
-          <View style={[styles.holidayCard, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
+          <View style={[styles.holidayCard, { backgroundColor: colors.successLight, borderColor: colors.successBorder }]}>
             <View style={styles.holidayIconWrap}>
-              <PartyPopper size={28} color="#059669" />
+              <PartyPopper size={28} color={colors.success} />
             </View>
-            <Text style={[styles.holidayTitle, { color: '#065F46' }]}>
+            <Text style={[styles.holidayTitle, { color: colors.successText }]}>
               {holidayTitle || 'Official College Holiday'}
             </Text>
-            <Text style={[styles.holidaySub, { color: '#047857' }]}>
+            <Text style={[styles.holidaySub, { color: colors.successTextMuted }]}>
               No academic classes scheduled today. Enjoy your day off!
             </Text>
           </View>
         ) : isVacation ? (
-          <View style={[styles.holidayCard, { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' }]}>
+          <View style={[styles.holidayCard, { backgroundColor: colors.successLight, borderColor: colors.successBorder }]}>
             <View style={styles.holidayIconWrap}>
-              <PartyPopper size={28} color="#059669" />
+              <PartyPopper size={28} color={colors.success} />
             </View>
-            <Text style={[styles.holidayTitle, { color: '#065F46' }]}>
+            <Text style={[styles.holidayTitle, { color: colors.successText }]}>
               {vacationTitle || 'Vacation Period'}
             </Text>
-            <Text style={[styles.holidaySub, { color: '#047857' }]}>
+            <Text style={[styles.holidaySub, { color: colors.successTextMuted }]}>
               No academic classes during this break. Enjoy your time off!
             </Text>
           </View>
         ) : isSpecialTimetable ? (
-          <View style={[styles.alertCard, { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' }]}>
-            <AlertCircle size={18} color="#D97706" />
-            <Text style={[styles.alertText, { color: '#92400E' }]}>
+          <View style={[styles.alertCard, { backgroundColor: colors.warningLight, borderColor: colors.warningBorder }]}>
+            <AlertCircle size={18} color={colors.warning} />
+            <Text style={[styles.alertText, { color: colors.warningText }]}>
               Special Academic Day: {specialTimetableNote || `Running ${effectiveSourceDay} timetable`}.
             </Text>
           </View>
@@ -471,15 +471,15 @@ export const TodayScreen: React.FC = () => {
 
           {tomorrowSchedule.isHoliday ? (
             <View style={styles.tomorrowHoliday}>
-              <PartyPopper size={16} color="#059669" />
-              <Text style={styles.tomorrowHolidayText}>
+              <PartyPopper size={16} color={colors.success} />
+              <Text style={[styles.tomorrowHolidayText, { color: colors.success }]}>
                 Holiday: {tomorrowSchedule.holidayTitle || 'Day off'}
               </Text>
             </View>
           ) : tomorrowSchedule.isVacation ? (
             <View style={styles.tomorrowHoliday}>
-              <PartyPopper size={16} color="#059669" />
-              <Text style={styles.tomorrowHolidayText}>
+              <PartyPopper size={16} color={colors.success} />
+              <Text style={[styles.tomorrowHolidayText, { color: colors.success }]}>
                 Vacation: {tomorrowSchedule.vacationTitle || 'Term break'}
               </Text>
             </View>

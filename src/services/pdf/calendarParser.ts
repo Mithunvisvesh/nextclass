@@ -180,9 +180,9 @@ export function extractVacationRange(
 // A calendar PDF is a table: one row per date, events in a wide right-hand
 // column. Reading text in content-stream order loses which row an event sits
 // on (events in merged or wide cells are often drawn long after their date
-// label), which put events on the wrong dates. With positions available, each
-// event block is assigned to the date row it is vertically closest to, within
-// the same page.
+// label), which put events on the wrong dates. With positions available, the
+// wrapped lines of each cell are grouped into one block, and each block is
+// assigned to the date rows it spans, within the same page.
 // ============================================================================
 
 export const NO_CALENDAR_ROWS_MESSAGE =
@@ -195,6 +195,19 @@ const MONTH_HEADER = /^([A-Za-z]+)\s*-\s*(20\d{2})$/;
 const ORDINAL_TOKEN = /^(\d|st|nd|rd|th|Sat)$/i;
 // Side-by-side cells in one row are at least this far apart horizontally.
 const CELL_GAP = 150;
+// Short tokens of the fixed left-hand columns: weekday, instruction-day
+// counters and the "H" holiday marker.
+const COLUMN_TOKEN = /^(\d{1,3}|H|Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/;
+// PDF text carries no width; estimate it from the text length (points per character).
+const CHAR_WIDTH = 4.6;
+const estimateWidth = (text: string) => text.length * CHAR_WIDTH;
+
+interface Line {
+  x: number;
+  xEnd: number;
+  y: number;
+  text: string;
+}
 
 function median(values: number[]): number {
   const s = [...values].sort((a, b) => a - b);
@@ -232,7 +245,8 @@ export function parseCalendarByRows(
     foundRows = true;
 
     const gaps = rows.slice(1).map((r, i) => rows[i].y - r.y).filter(g => g > 0);
-    const maxDist = 0.75 * (median(gaps) || 28);
+    const rowGap = median(gaps) || 28;
+    const maxDist = 0.75 * rowGap;
 
     const header = pageItems.find(i => MONTH_HEADER.test(i.text.trim()));
     const pageYear = header ? parseInt(header.text.match(/20\d{2}/)![0], 10) : undefined;
@@ -244,18 +258,43 @@ export function parseCalendarByRows(
       }
       return best && Math.abs(best.y - y) <= maxDist ? best : null;
     };
+    const isoOf = (row: PositionedText): string | null => {
+      const [, dayStr, mon] = row.text.match(DATE_LABEL)!;
+      const month = MONTH_NAMES[mon.toLowerCase()];
+      const year = pageYear ?? (parseInt(month, 10) < 6 ? fallbackYear + 1 : fallbackYear);
+      const iso = `${year}-${month}-${dayStr.padStart(2, '0')}`;
+      return isValidIsoDateString(iso) ? iso : null;
+    };
 
-    // 2. The event column starts at the left-most substantive text on a row
-    //    (date, weekday and counter columns hold only short tokens).
+    // 2. The event column starts right of the fixed short-token columns
+    //    (weekday, instruction-day counters, "H" holiday marker). Those are
+    //    found as x-positions holding such a token on many rows; the "1st Sat"
+    //    labels on the far right appear on only a few rows and do not count.
+    //    Column headings ("S3,S5,S7", "&PG-S3") and page titles printed near the
+    //    first row used to be read as the event column's edge, which turned the
+    //    counters into events ("36 31").
     const onRow = pageItems.filter(i => !rows.includes(i) && nearestRow(i.y));
-    const substantive = onRow.filter(i => i.text.length > 3 && !DATE_LABEL.test(i.text));
+    const shortTokens = onRow.filter(i => COLUMN_TOKEN.test(i.text)).sort((a, b) => a.x - b.x);
+    const tokenColumns: PositionedText[][] = [];
+    for (const t of shortTokens) {
+      const cur = tokenColumns[tokenColumns.length - 1];
+      if (cur && t.x - cur[cur.length - 1].x <= 12) cur.push(t);
+      else tokenColumns.push([t]);
+    }
+    const fixedColumnRight = tokenColumns
+      .filter(col => new Set(col.map(t => nearestRow(t.y))).size >= rows.length * 0.3)
+      .reduce((right, col) => Math.max(right, col[col.length - 1].x + 15), dateColX + 20);
+    const substantive = onRow.filter(
+      i => i.x > fixedColumnRight && i.text.length > 3 && !DATE_LABEL.test(i.text)
+    );
     if (substantive.length === 0) continue;
     const eventColX = Math.min(...substantive.map(i => i.x));
 
-    // 3. Assign every block on a row to that row.
+    // 3. Read the event column: drop "1st Sat"-style labels, note "H" markers
+    //    left of it, and join pieces printed on one line of one cell.
     const hMarker = new Set<PositionedText>();
     const hadOrdinalLabel = new Set<PositionedText>();
-    const rowTexts = new Map<PositionedText, PositionedText[]>();
+    const pieces: PositionedText[] = [];
     for (const it of onRow) {
       const row = nearestRow(it.y)!;
       if (it.x < eventColX) {
@@ -266,45 +305,67 @@ export function parseCalendarByRows(
         if (/^(st|nd|rd|th)$/i.test(it.text)) hadOrdinalLabel.add(row);
         continue;
       }
-      if (!rowTexts.has(row)) rowTexts.set(row, []);
-      rowTexts.get(row)!.push(it);
+      pieces.push(it);
+    }
+    pieces.sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines: Line[] = [];
+    for (const p of pieces) {
+      const cur = lines[lines.length - 1];
+      if (cur && Math.abs(cur.y - p.y) <= 2 && p.x - cur.x <= CELL_GAP) {
+        cur.text = `${cur.text} ${p.text}`;
+        cur.xEnd = Math.max(cur.xEnd, p.x + estimateWidth(p.text));
+      } else {
+        lines.push({ x: p.x, xEnd: p.x + estimateWidth(p.text), y: p.y, text: p.text });
+      }
     }
 
-    // 4. Build entries row by row.
-    for (const row of rows) {
-      const [, dayStr, mon] = row.text.match(DATE_LABEL)!;
-      const month = MONTH_NAMES[mon.toLowerCase()];
-      const monthNum = parseInt(month, 10);
-      const year = pageYear ?? (monthNum < 6 ? fallbackYear + 1 : fallbackYear);
-      const iso = `${year}-${month}-${dayStr.padStart(2, '0')}`;
-      if (!isValidIsoDateString(iso)) continue;
-
-      // Split side-by-side cells, then read each cell top-to-bottom.
-      const texts = (rowTexts.get(row) || []).sort((a, b) => a.x - b.x);
-      const cells: PositionedText[][] = [];
-      for (const t of texts) {
-        const cur = cells[cells.length - 1];
-        if (cur && t.x - cur[0].x <= CELL_GAP) cur.push(t);
-        else cells.push([t]);
+    // 4. Lines of one cell wrap ~half a row apart and overlap horizontally;
+    //    separate events on neighbouring rows are further apart. Group the
+    //    wrapped lines into one block so a long event is not split across
+    //    neighbouring dates.
+    const lineGapMax = 0.57 * rowGap;
+    const blocks: Line[][] = [];
+    for (const line of lines) {
+      let best: Line[] | null = null;
+      for (const b of blocks) {
+        const last = b[b.length - 1];
+        const dy = last.y - line.y;
+        if (dy <= 2 || dy > lineGapMax) continue;
+        const overlap = Math.min(last.xEnd, line.xEnd) - Math.max(last.x, line.x);
+        if (overlap <= 0) continue;
+        if (!best || Math.abs(b[0].x - line.x) < Math.abs(best[0].x - line.x)) best = b;
       }
-      const titles = cells
-        .map(c =>
-          c
-            .sort((a, b) => b.y - a.y || a.x - b.x)
-            .map(t => t.text)
-            .join(' ')
-            .replace(/\s+/g, ' ')
-            .trim()
-        )
-        // The digit of a "3rd Sat" label can be drawn in the same block as
-        // the event text ("... in Shikshak 3"); drop it when the row's
-        // ordinal suffix was seen.
-        .map(t => (hadOrdinalLabel.has(row) ? t.replace(/\s\d$/, '') : t))
-        .filter(Boolean);
+      if (best) best.push(line);
+      else blocks.push([line]);
+    }
 
-      const rowEntries = titles.map(title => {
-        const { type, sourceDay } = categorizeEvent(title);
-        return { title, type, sourceDay };
+    // 5. Each block belongs to the rows it spans. A cell merged across several
+    //    rows (vertically centred between them) is an informational event over
+    //    those dates; anything that changes the schedule stays on one date.
+    const rowBlocks = new Map<PositionedText, { title: string; x: number; lastRow: PositionedText }[]>();
+    for (const b of blocks) {
+      const firstRow = nearestRow(b[0].y);
+      const lastRow = nearestRow(b[b.length - 1].y);
+      if (!firstRow || !lastRow) continue;
+      let title = b.map(l => l.text).join(' ').replace(/\s+/g, ' ').trim();
+      // The digit of a "3rd Sat" label can be drawn in the same block as the
+      // event text ("... in Shikshak 3"); drop it when the row's ordinal
+      // suffix was seen.
+      if (hadOrdinalLabel.has(firstRow) || hadOrdinalLabel.has(lastRow)) title = title.replace(/\s\d$/, '');
+      if (!title) continue;
+      if (!rowBlocks.has(firstRow)) rowBlocks.set(firstRow, []);
+      rowBlocks.get(firstRow)!.push({ title, x: b[0].x, lastRow });
+    }
+
+    // 6. Build entries row by row.
+    for (const row of rows) {
+      const iso = isoOf(row);
+      if (!iso) continue;
+      const cells = (rowBlocks.get(row) || []).sort((a, b) => a.x - b.x);
+      const rowEntries = cells.map(c => {
+        const { type, sourceDay } = categorizeEvent(c.title);
+        const endIso = c.lastRow !== row ? isoOf(c.lastRow) : null;
+        return { title: c.title, type, sourceDay, endIso: type === 'other' && endIso && endIso > iso ? endIso : null };
       });
 
       // The "H" column marks the whole row as a holiday. If no cell already
@@ -312,8 +373,10 @@ export function parseCalendarByRows(
       // otherwise add a plain holiday entry.
       if (hMarker.has(row) && !rowEntries.some(e => e.type === 'holiday')) {
         const named = rowEntries.find(e => e.type === 'other');
-        if (named) named.type = 'holiday';
-        else rowEntries.push({ title: 'Holiday', type: 'holiday', sourceDay: undefined });
+        if (named) {
+          named.type = 'holiday';
+          named.endIso = null;
+        } else rowEntries.push({ title: 'Holiday', type: 'holiday', sourceDay: undefined, endIso: null });
       }
 
       for (const e of rowEntries) {
@@ -323,8 +386,8 @@ export function parseCalendarByRows(
         const range = e.type === 'vacation' ? extractVacationRange(e.title, fallbackYear) : null;
         entries.push({
           date: iso,
-          startDate: range?.startDate,
-          endDate: range?.endDate,
+          startDate: range?.startDate ?? (e.endIso ? iso : undefined),
+          endDate: range?.endDate ?? e.endIso ?? undefined,
           title: e.title,
           type: e.type,
           timetableSourceDay: e.sourceDay,
