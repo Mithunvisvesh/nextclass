@@ -271,6 +271,9 @@ ol, ul { list-style: none; }
 .live .shot.is-active { opacity: 1; transform: none; }
 .live .story-phone[data-at="1"] { transform: perspective(1600px) rotateY(-12deg) rotateX(4deg); }
 .live .story-phone[data-at="2"] { transform: perspective(1600px) rotateY(8deg); }
+/* Keep the pinned phone inside the window below the nav, even on short screens. */
+.live .story-sticky { padding-top: 64px; }
+.live .story-phone { --w: min(clamp(220px, 20vw, 360px), calc((100svh - 120px) * 0.44)); }
 
 /* ---------------------------------------------------------------- sections */
 .section { padding: clamp(100px, 11vw, 200px) 0; }
@@ -320,7 +323,7 @@ ol, ul { list-style: none; }
 .track::-webkit-scrollbar { display: none; }
 .slide {
   flex: none; scroll-snap-align: start; position: relative; overflow: hidden; display: flex; flex-direction: column;
-  width: clamp(290px, 32vw, 560px); height: clamp(500px, 44vw, 700px);
+  width: clamp(290px, 32vw, 560px); height: max(420px, min(clamp(500px, 44vw, 700px), calc(100svh - 120px)));
   padding: clamp(26px, 2.4vw, 42px) clamp(26px, 2.4vw, 42px) 0;
   border-radius: clamp(24px, 2vw, 34px); background: var(--tile-2); border: 1px solid #1b1e25;
 }
@@ -390,6 +393,7 @@ code {
   .cf3 { left: 2%; bottom: 14%; }
   .story-in { grid-template-columns: 1fr; justify-items: center; gap: 22px; }
   .story-text { justify-self: stretch; }
+  .live .story-sticky { padding-top: 0; }
   .live .story-in { align-content: center; padding-top: 64px; }
   .live .steps { height: 210px; }
   .step h3 { font-size: 30px; }
@@ -402,6 +406,13 @@ code {
   .tile .big { margin-top: 26px; }
   .gallery-nav { display: none; }
   .slide { width: 82vw; height: 560px; }
+}
+/* Short phone screens (small phones with browser bars showing): the pinned story
+   keeps each step's headline and drops its paragraph, so the phone stays readable. */
+@media (max-width: 900px) and (max-height: 700px) {
+  .live .step p { display: none; }
+  .live .steps { height: 120px; }
+  .live .story-phone { --w: min(210px, calc((100svh - 250px) * 0.44)); }
 }
 @media (max-width: 560px) {
   .nav { padding-left: 12px; }
