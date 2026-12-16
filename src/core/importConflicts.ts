@@ -1,4 +1,5 @@
 import { DayOfWeek, TimetableClass } from '../types/timetable';
+import { CalendarEntry } from '../types/calendar';
 import { parseTimeToMinutes } from './timeUtils';
 
 export type AppendableClass = Omit<TimetableClass, 'id'>;
@@ -126,4 +127,40 @@ export function countChangesTiedToClasses(
       (o.targetClassId !== undefined && ids.has(o.targetClassId)) ||
       (o.swapWithClassId !== undefined && ids.has(o.swapWithClassId))
   ).length;
+}
+
+type CalendarEntryLike = Omit<CalendarEntry, 'id'>;
+
+/**
+ * Identity of a calendar entry for duplicate detection: type + effective
+ * start + end + source day + title (case- and whitespace-insensitive).
+ * Two entries that differ in any of these are kept, so a genuinely different
+ * event on the same date is never dropped.
+ */
+export function calendarEntrySignature(e: CalendarEntryLike): string {
+  const start = e.startDate || e.date;
+  const end = e.endDate || start;
+  const title = (e.title || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  return `${e.type}|${start}|${end}|${e.timetableSourceDay || ''}|${title}`;
+}
+
+/**
+ * Calendar counterpart of resolveImportBatch: in append mode, drop incoming
+ * entries identical to a stored entry or to an earlier entry of the same
+ * batch, so re-importing a calendar can never double it. Replace mode
+ * returns the batch untouched.
+ */
+export function resolveCalendarImportBatch(
+  existing: CalendarEntryLike[],
+  incoming: CalendarEntryLike[],
+  mode: 'replace' | 'append'
+): CalendarEntryLike[] {
+  if (mode === 'replace') return incoming;
+  const seen = new Set(existing.map(calendarEntrySignature));
+  return incoming.filter(e => {
+    const sig = calendarEntrySignature(e);
+    if (seen.has(sig)) return false;
+    seen.add(sig);
+    return true;
+  });
 }

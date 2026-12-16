@@ -8,6 +8,7 @@ import {
   classContentSignature,
   resolveImportBatch,
   countChangesTiedToClasses,
+  resolveCalendarImportBatch,
   AppendableClass,
 } from '../core/importConflicts';
 
@@ -179,5 +180,36 @@ describe('Replace import: changes tied to existing classes', () => {
     ];
     expect(countChangesTiedToClasses(overrides, classes)).toBe(2);
     expect(countChangesTiedToClasses(overrides, [])).toBe(0);
+  });
+});
+
+describe('Calendar import duplicate prevention (append mode)', () => {
+  const holiday = { date: '2026-10-02', title: 'Gandhi Jayanti (Holiday)', type: 'holiday' as const };
+  const special = { date: '2026-10-01', title: 'Monday Timetable for all', type: 'special_timetable' as const, timetableSourceDay: 'Monday' as const };
+
+  it('C1: appending the same entries twice keeps one copy', () => {
+    const stored = [holiday, special].map((e, i) => ({ ...e, id: `cal-${i}` }));
+    expect(resolveCalendarImportBatch(stored, [holiday, special], 'append')).toHaveLength(0);
+  });
+
+  it('C2: drops duplicates within one batch; title match ignores case and spacing', () => {
+    const shouty = { ...holiday, title: '  GANDHI   jayanti (holiday) ' };
+    expect(resolveCalendarImportBatch([], [holiday, shouty], 'append')).toHaveLength(1);
+  });
+
+  it('C3: same date but different type, title, source day or range is kept', () => {
+    const stored = [special].map((e, i) => ({ ...e, id: `cal-${i}` }));
+    const otherDay = { ...special, timetableSourceDay: 'Friday' as const };
+    const otherTitle = { ...special, title: 'Exam briefing', type: 'other' as const };
+    expect(resolveCalendarImportBatch(stored, [otherDay, otherTitle], 'append')).toHaveLength(2);
+
+    const vac = { date: '2026-12-10', startDate: '2026-12-10', endDate: '2027-01-03', title: 'Vacation', type: 'vacation' as const };
+    const shorter = { ...vac, endDate: '2026-12-31' };
+    expect(resolveCalendarImportBatch([], [vac, shorter], 'append')).toHaveLength(2);
+  });
+
+  it('C4: replace mode returns the batch untouched', () => {
+    const stored = [holiday].map((e, i) => ({ ...e, id: `cal-${i}` }));
+    expect(resolveCalendarImportBatch(stored, [holiday, { ...holiday }], 'replace')).toHaveLength(2);
   });
 });

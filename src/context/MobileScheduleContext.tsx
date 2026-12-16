@@ -16,7 +16,7 @@ import { DateOverride } from '../types/override';
 import { DailySchedule } from '../types/schedule';
 import { getScheduleForDate } from '../core/scheduleEngine';
 import { getTodayIsoString, addDays, getCurrentTimeIso } from '../core/timeUtils';
-import { resolveImportBatch } from '../core/importConflicts';
+import { resolveImportBatch, resolveCalendarImportBatch } from '../core/importConflicts';
 
 export type MobileTab = 'today' | 'tomorrow' | 'timetable' | 'calendar' | 'changes' | 'settings';
 
@@ -407,7 +407,10 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     entries: Omit<CalendarEntry, 'id'>[],
     mode: 'replace' | 'append'
   ) => {
-    const newEntries: CalendarEntry[] = entries.map((e, idx) => ({
+    // Append skips entries identical to a stored one (see importConflicts),
+    // so importing the same calendar twice can never double it.
+    const batch = resolveCalendarImportBatch(activeDataset.calendar.entries, entries, mode);
+    const newEntries: CalendarEntry[] = batch.map((e, idx) => ({
       ...e,
       id: `cal-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
     }));
