@@ -76,6 +76,11 @@ describe('PDF Parsers & Domain Extraction', () => {
       // Exams
       expect(categorizeEvent('Commencement of mid semester exam').type).toBe('exam');
       expect(categorizeEvent('Commencement of End Semester Exam').type).toBe('exam');
+      expect(categorizeEvent('Missed mid term exam for UG-S1 and PG-S1').type).toBe('exam');
+      // Not exams: these only mention marks, arrears or an "evaluation scheme"
+      expect(categorizeEvent('Entry of mid semester marks for UG-S3 in Shikshak').type).toBe('other');
+      expect(categorizeEvent('Submission of Arrear report by the advisors').type).toBe('other');
+      expect(categorizeEvent('Course Committee meeting (discussion of course plan and evaluation scheme)').type).toBe('other');
 
       // Vacations
       expect(categorizeEvent('Commencement of vacation for Higher Semesters').type).toBe('vacation');

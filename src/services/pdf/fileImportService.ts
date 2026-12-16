@@ -109,6 +109,7 @@ export async function pickAndParseCalendar(): Promise<
       return {
         success: false,
         error:
+          parsed.error ||
           'Could not extract calendar events from this PDF. Please check if it contains searchable text, or enter events manually.',
       };
     }

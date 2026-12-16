@@ -1,10 +1,26 @@
 import * as pako from 'pako';
 
+/**
+ * One text block (one BT…ET object) with its position on the page.
+ * `stream` groups blocks drawn by the same content stream (normally one page);
+ * x/y come from the block's text matrix (Tm) and are only comparable within
+ * the same stream. Larger y is higher on the page.
+ */
+export interface PositionedText {
+  stream: number;
+  x: number;
+  y: number;
+  text: string;
+}
+
 export interface ExtractedPdf {
   lines: string[];
   text: string;
   pageCount: number;
   rawStreamsCount: number;
+  /** Positioned text blocks, when the PDF provides a text matrix per block.
+   *  Absent for hand-built inputs (tests, plain text). */
+  items?: PositionedText[];
 }
 
 /**
@@ -245,9 +261,12 @@ export function extractPdfText(input: Uint8Array | string): ExtractedPdf {
 
   // Decode text with persistent stream-level font tracking across BT blocks
   const textLines: string[] = [];
+  const items: PositionedText[] = [];
+  let streamIndex = 0;
 
   for (const [, stream] of objStreams.entries()) {
     if (!stream.includes('BT')) continue;
+    streamIndex++;
 
     let streamFont = '';
     const sfm = stream.match(/\/(\w+)\s+[\d.]+\s+Tf/);
@@ -321,6 +340,15 @@ export function extractPdfText(input: Uint8Array | string): ExtractedPdf {
       const trimmed = curBlock.trim();
       if (trimmed) {
         textLines.push(trimmed);
+        // Position: the block's text matrix "a b c d e f Tm" (e, f = x, y).
+        const tm = bt.match(/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm/);
+        if (tm) {
+          const x = parseFloat(tm[5]);
+          const y = parseFloat(tm[6]);
+          if (Number.isFinite(x) && Number.isFinite(y)) {
+            items.push({ stream: streamIndex, x, y, text: trimmed });
+          }
+        }
       }
     }
   }
@@ -330,5 +358,6 @@ export function extractPdfText(input: Uint8Array | string): ExtractedPdf {
     text: textLines.join('\n'),
     pageCount: Math.max(1, pageCount),
     rawStreamsCount: objStreams.size,
+    items,
   };
 }
