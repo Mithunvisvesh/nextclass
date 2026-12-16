@@ -50,12 +50,3 @@ export interface DailySchedule {
   hasClasses: boolean;
   appliedOverrides: DateOverride[];
 }
-
-export interface AppSettings {
-  institutionName: string;
-  programName: string;
-  semesterName: string;
-  sectionName: string;
-  simulatedDateTime?: string; // Optional simulation override: ISO string 'YYYY-MM-DDTHH:mm:ss'
-  isSimulationActive: boolean;
-}
