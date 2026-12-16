@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Alert,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { FrameModal } from '../common/FrameModal';
 import { CalendarEntry, CalendarEntryType } from '../../../types/calendar';
@@ -115,8 +114,10 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
 
   return (
     <FrameModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      {/* "padding" on Android too: it pads only by the part of the keyboard that
+          overlaps, so it adds nothing when Android has already made room. */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={styles.modalOverlay}
       >
         <View style={[styles.sheetContainer, { backgroundColor: colors.surface }]}>
@@ -130,7 +131,7 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.sheetBody} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.sheetBody} showsVerticalScrollIndicator={false}>
             {/* Event Title */}
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Event Title *</Text>
             <TextInput

@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Alert,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { FrameModal } from '../common/FrameModal';
 import { DayOfWeek, TimetableClass, ClassType } from '../../../types/timetable';
@@ -143,8 +142,10 @@ export const ClassModal: React.FC<ClassModalProps> = ({
 
   return (
     <FrameModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      {/* "padding" on Android too: it pads only by the part of the keyboard that
+          overlaps, so it adds nothing when Android has already made room. */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={styles.modalOverlay}
       >
         <View style={[styles.sheetContainer, { backgroundColor: colors.surface }]}>
@@ -158,7 +159,7 @@ export const ClassModal: React.FC<ClassModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.sheetBody} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.sheetBody} showsVerticalScrollIndicator={false}>
             {/* Day of week pills */}
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Day of Week</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dayScroll}>

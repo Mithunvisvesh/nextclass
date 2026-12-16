@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { FrameModal } from '../common/FrameModal';
 import { DateOverride, OverrideType } from '../../../types/override';
@@ -187,8 +186,10 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
 
   return (
     <FrameModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      {/* "padding" on Android too: it pads only by the part of the keyboard that
+          overlaps, so it adds nothing when Android has already made room. */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={styles.modalOverlay}
       >
         <View style={[styles.sheetContainer, { backgroundColor: colors.surface }]}>
@@ -202,7 +203,7 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.sheetBody} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.sheetBody} showsVerticalScrollIndicator={false}>
             {/* Target Date */}
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
               Target Date (YYYY-MM-DD)

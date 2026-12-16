@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Alert,
   Platform,
+  Share,
 } from 'react-native';
 import { withPrefix } from '../profileOptions';
 import { buildSimulatorPresets } from '../../core/simPresets';
@@ -72,6 +73,25 @@ export const SettingsScreen: React.FC = () => {
     setJsonContent(data);
     setJsonModalMode('export');
     setJsonModalVisible(true);
+  };
+
+  const [backupCopied, setBackupCopied] = useState(false);
+  const handleSendBackup = async () => {
+    if (Platform.OS === 'web') {
+      try {
+        await navigator.clipboard.writeText(jsonContent);
+        setBackupCopied(true);
+        setTimeout(() => setBackupCopied(false), 2000);
+      } catch {
+        Alert.alert('Could not copy', 'Select the text in the box and copy it instead.');
+      }
+      return;
+    }
+    try {
+      await Share.share({ title: 'NextClass backup', message: jsonContent });
+    } catch {
+      Alert.alert('Could not share', 'Please try again.');
+    }
   };
 
   const handleOpenImport = () => {
@@ -387,7 +407,9 @@ export const SettingsScreen: React.FC = () => {
             <View style={styles.modalBody}>
               <Text style={[styles.modalHelp, { color: colors.textSecondary }]}>
                 {jsonModalMode === 'export'
-                  ? 'Copy this JSON backup to store or transfer your schedule.'
+                  ? Platform.OS === 'web'
+                  ? 'Copy this backup and keep it somewhere safe (notes, email, a file).'
+                  : 'Share this backup to keep it somewhere safe: notes, email, Drive or a chat with yourself.'
                   : 'Paste a valid NextClass JSON export below to load.'}
               </Text>
 
@@ -419,12 +441,25 @@ export const SettingsScreen: React.FC = () => {
                   <Text style={styles.primaryBtnText}>Validate & Import</Text>
                 </TouchableOpacity>
               ) : (
-                <TouchableOpacity
-                  style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-                  onPress={() => setJsonModalVisible(false)}
-                >
-                  <Text style={styles.primaryBtnText}>Done</Text>
-                </TouchableOpacity>
+                // On Android a read-only text box can't be selected, so the
+                // backup goes out through the share sheet; on the web, Copy.
+                <View style={styles.exportActions}>
+                  <TouchableOpacity
+                    style={[styles.primaryBtn, { backgroundColor: colors.primary, flex: 1 }]}
+                    onPress={handleSendBackup}
+                  >
+                    <Upload size={16} color="#FFFFFF" />
+                    <Text style={styles.primaryBtnText}>
+                      {Platform.OS === 'web' ? (backupCopied ? 'Copied' : 'Copy backup') : 'Share backup'}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.secondaryBtn, { borderColor: colors.border }]}
+                    onPress={() => setJsonModalVisible(false)}
+                  >
+                    <Text style={[styles.secondaryBtnText, { color: colors.text }]}>Done</Text>
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
           </View>
@@ -649,6 +684,21 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     textAlignVertical: 'top',
+  },
+  exportActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  secondaryBtn: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   modalFooter: {
     padding: 14,

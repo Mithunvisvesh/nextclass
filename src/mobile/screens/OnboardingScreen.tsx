@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   KeyboardAvoidingView,
-  Platform,
   Alert,
   ActivityIndicator,
 } from 'react-native';
@@ -116,12 +115,14 @@ export const OnboardingScreen: React.FC = () => {
     }
   };
 
+  // "padding" on Android too: it pads only by the part of the keyboard that
+  // overlaps, so it adds nothing when Android has already made room.
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Brand Header */}
         <View style={styles.header}>
           <View style={[styles.iconBadge, { backgroundColor: colors.primary }]}>

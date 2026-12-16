@@ -65,7 +65,7 @@ send the list back. Nothing here needs a computer once the APK is installed.
 | # | Do | Expect | OK? | Notes |
 |---|----|--------|-----|-------|
 | D1 | Changes → New Override → Cancel a class today | Today drops that class | | |
-| D2 | Add a Room Change; type the new room | Keyboard does not cover the field or the Apply button | | |
+| D2 | Add a Room Change; type the new room | Keyboard does not cover the field; the form moves up, no big empty gap above the keyboard; Apply works with the keyboard still open | | |
 | D3 | Add a Swap, a Time Change, an Extra Class, a Day Order Shift | Each shows on the right day | | |
 | D4 | Edit one change, delete another | List and Today update | | |
 | D5 | Open any form, press the phone's back button | Form closes; back again goes to Today; back on Today closes the app | | |
@@ -76,8 +76,8 @@ send the list back. Nothing here needs a computer once the APK is installed.
 |---|----|--------|-----|-------|
 | E1 | Close the app from recent apps, open again | Profile, timetable, calendar, changes all still there | | |
 | E2 | Restart the phone, open the app | Same | | |
-| E3 | Settings → Export JSON, try to copy the text | Text can be copied (paste it in a notes app) | | Likely problem: the box may not allow selecting on Android |
-| E4 | Settings → Import JSON, paste the copied text | Data restored | | |
+| E3 | Settings → Export JSON → Share backup → pick a notes app, email or "save to Drive" | Android's share sheet opens; the saved text starts with `{` and contains your classes | | |
+| E4 | Copy that saved text; Settings → Import JSON, paste it | Data restored | | |
 
 ## F. Simulator and settings
 

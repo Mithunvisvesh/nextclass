@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { FrameModal } from '../common/FrameModal';
 import { UserProfile } from '../../../storage/mobileStorage';
@@ -70,8 +69,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   return (
     <FrameModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      {/* "padding" on Android too: it pads only by the part of the keyboard that
+          overlaps, so it adds nothing when Android has already made room. */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={styles.overlay}
       >
         <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
@@ -85,7 +86,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.body} showsVerticalScrollIndicator={false}>
             {/* Local Storage Privacy Badge */}
             <View style={[styles.privacyPill, { backgroundColor: colors.surfaceVariant }]}>
               <ShieldCheck size={14} color={colors.primary} />
