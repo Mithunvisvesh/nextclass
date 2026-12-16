@@ -142,3 +142,22 @@ export function getCurrentTimeIso(overrideTime?: string): string {
   const minutes = d.getMinutes().toString().padStart(2, '0');
   return `${hours}:${minutes}`;
 }
+
+/**
+ * The date and time the app should treat as "now".
+ * With simulation active, the simulated values win. Otherwise both values are
+ * read from the same instant, so the date can never lag the clock (e.g. an
+ * app left open overnight showing yesterday's schedule against today's time).
+ */
+export function resolveEffectiveNow(
+  sim: { isSimulationActive: boolean; simulatedDate?: string; simulatedTime?: string },
+  now: Date = new Date()
+): { date: string; time: string } {
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const realDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const realTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return {
+    date: sim.isSimulationActive && sim.simulatedDate ? sim.simulatedDate : realDate,
+    time: sim.isSimulationActive && sim.simulatedTime ? sim.simulatedTime : realTime,
+  };
+}

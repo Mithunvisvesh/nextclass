@@ -3,6 +3,7 @@ import {
   isValidTimeString,
   isValidIsoDateString,
   parseTimeToMinutes,
+  resolveEffectiveNow,
 } from '../core/timeUtils';
 import {
   validateClassForm,
@@ -229,5 +230,22 @@ describe('Validator preserves data and rejects impossible dates', () => {
   it('V4: override dates must be real calendar dates', () => {
     const v = validateOverrides([{ id: 'o', date: '2026-02-30', type: 'cancel', targetClassId: 'c1' }]);
     expect(v.isValid).toBe(false);
+  });
+});
+
+describe('Effective "now" (real clock vs simulation)', () => {
+  it('N1: real clock — date and time both come from the same instant, so they roll over together at midnight', () => {
+    const before = resolveEffectiveNow({ isSimulationActive: false }, new Date(2026, 9, 1, 23, 59));
+    const after = resolveEffectiveNow({ isSimulationActive: false }, new Date(2026, 9, 2, 0, 0));
+    expect(before).toEqual({ date: '2026-10-01', time: '23:59' });
+    expect(after).toEqual({ date: '2026-10-02', time: '00:00' });
+  });
+
+  it('N2: active simulation overrides the clock; inactive simulation values are ignored', () => {
+    const now = new Date(2026, 9, 2, 10, 0);
+    expect(resolveEffectiveNow({ isSimulationActive: true, simulatedDate: '2026-09-15', simulatedTime: '08:30' }, now))
+      .toEqual({ date: '2026-09-15', time: '08:30' });
+    expect(resolveEffectiveNow({ isSimulationActive: false, simulatedDate: '2026-09-15', simulatedTime: '08:30' }, now))
+      .toEqual({ date: '2026-10-02', time: '10:00' });
   });
 });

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, useColorScheme } from 'react-native';
 import { 
   mobileStorageService, 
   UserProfile, 
@@ -15,7 +15,7 @@ import { AcademicCalendar, CalendarEntry } from '../types/calendar';
 import { DateOverride } from '../types/override';
 import { DailySchedule } from '../types/schedule';
 import { getScheduleForDate } from '../core/scheduleEngine';
-import { getTodayIsoString, addDays, getCurrentTimeIso } from '../core/timeUtils';
+import { getTodayIsoString, addDays, resolveEffectiveNow } from '../core/timeUtils';
 import { resolveImportBatch, resolveCalendarImportBatch } from '../core/importConflicts';
 
 export type MobileTab = 'today' | 'tomorrow' | 'timetable' | 'calendar' | 'changes' | 'settings';
@@ -133,10 +133,19 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     init();
   }, []);
 
-  // Timer tick for live happening class progress
+  // Timer tick for live progress and for rolling "today" over at midnight.
+  // Also tick when the app returns to the foreground: timers are paused in
+  // the background on mobile, so without this a resumed app could show a
+  // stale day/time until the next interval fires.
   useEffect(() => {
     const timer = setInterval(() => setTick(t => t + 1), 30000);
-    return () => clearInterval(timer);
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') setTick(t => t + 1);
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
   }, []);
 
   // Theme resolution
@@ -149,16 +158,14 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
   // Active data projection (Strictly separated namespaces)
   const activeDataset = activeMode === 'demo' ? demoData : userData;
 
-  const effectiveToday = useMemo(() => {
-    if (isSimulationActive && simulatedDate) return simulatedDate;
-    return getTodayIsoString();
-  }, [isSimulationActive, simulatedDate]);
-
-  const effectiveTime = useMemo(() => {
-    if (isSimulationActive && simulatedTime) return simulatedTime;
-    return getCurrentTimeIso();
+  // Date and time are derived together from one instant and recomputed on
+  // every tick, so "today" rolls over at midnight. (Previously the date was
+  // memoised without the tick and stayed on the day the app was opened.)
+  const { date: effectiveToday, time: effectiveTime } = useMemo(
+    () => resolveEffectiveNow({ isSimulationActive, simulatedDate, simulatedTime }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSimulationActive, simulatedTime, tick]);
+    [isSimulationActive, simulatedDate, simulatedTime, tick]
+  );
 
   const effectiveTomorrow = useMemo(() => addDays(effectiveToday, 1), [effectiveToday]);
 
