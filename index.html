@@ -3,135 +3,311 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f172a" />
-    <meta name="description" content="NextClass shows what class is next, and follows your academic calendar's holidays, special timetable days and changes. Free Android app and web app; your data stays on your device." />
-    <title>NextClass — Know what's next</title>
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="NextClass shows the class you're in, the one coming up and where it is, and follows your academic calendar's holidays, special timetable days and changes. Free Android app and web app; your data stays on your device." />
+    <title>NextClass · Know what's next.</title>
     <link rel="icon" type="image/png" href="./assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./src/landing/landing.css" />
+    <!-- Marks that scripts run, so scroll effects only hide content when they can also reveal it. -->
+    <script>
+      document.documentElement.classList.add('js');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
+    </script>
   </head>
   <body>
-    <header class="hero">
-      <nav class="nav wrap">
-        <a class="brand" href="./">
-          <img src="./assets/icon.png" alt="" width="32" height="32" />
+    <header class="nav-shell">
+      <nav class="nav" id="nav" aria-label="Main">
+        <a class="brand" href="#top" aria-label="NextClass, back to top">
+          <img src="./assets/icon.png" alt="" width="28" height="28" />
           <span>NextClass</span>
         </a>
-        <a class="nav-link" href="./app/">Open web app</a>
-      </nav>
-
-      <div class="hero-body wrap">
-        <div class="hero-copy">
-          <p class="eyebrow">Timetable &amp; academic calendar</p>
-          <h1>Know what's next.</h1>
-          <p class="lede">
-            NextClass shows the class you're in, the one coming up, and where it is &mdash; and it
-            follows your academic calendar, so holidays, special timetable days and one-off changes
-            are already taken care of.
-          </p>
-
-          <div class="cta-row">
-            <a
-              id="download-apk"
-              class="btn btn-primary"
-              href="https://github.com/Mithunvisvesh/nextclass/releases/latest/download/NextClass.apk"
-              download
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42L11 13.59V4a1 1 0 0 1 1-1zM5 19a1 1 0 1 0 0 2h14a1 1 0 1 0 0-2H5z"/></svg>
-              Download for Android
-            </a>
-            <a id="open-web" class="btn btn-secondary" href="./app/">Open web app</a>
-          </div>
-          <p class="meta" id="release-meta">Free &middot; Android 7.0 or later &middot; no account needed</p>
-          <p class="notice" id="ios-notice" hidden>
-            The download is an Android app. On iPhone or iPad, use the web app instead.
-          </p>
+        <div class="nav-links">
+          <a href="#how">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#install">Install</a>
+          <a href="#faq">Questions</a>
         </div>
-
-        <figure class="hero-card" aria-label="Example of the Today screen">
-          <div class="card-top">
-            <span class="live"><span class="dot"></span>Happening now</span>
-            <span class="pill">25m left</span>
-          </div>
-          <p class="card-course">Machine Learning</p>
-          <p class="card-code">23CSE301 &middot; Lecture</p>
-          <div class="bar"><span style="width: 50%"></span></div>
-          <p class="card-meta">8:10 AM &ndash; 9:00 AM &middot; C404</p>
-          <div class="card-next">
-            <span class="next-label">Next</span>
-            <span>Computer Networks &middot; 9:00 AM &middot; C404</span>
-          </div>
-        </figure>
-      </div>
+        <a class="nav-cta" href="./app/">Open web app</a>
+      </nav>
     </header>
 
-    <main>
-      <section class="wrap features" aria-labelledby="features-title">
-        <h2 id="features-title">What it does</h2>
-        <ul class="feature-grid">
-          <li>
-            <h3>Today at a glance</h3>
-            <p>The class happening now, what's next, and the breaks in between, with rooms and faculty.</p>
-          </li>
-          <li>
-            <h3>Follows your calendar</h3>
-            <p>Holidays, vacations, exam days, "Monday timetable" days and the end of the teaching period are handled for you.</p>
-          </li>
-          <li>
-            <h3>Import your PDFs</h3>
-            <p>Bring in your college timetable and academic calendar PDFs, review what was found, and save.</p>
-          </li>
-          <li>
-            <h3>Your data stays with you</h3>
-            <p>Everything is stored on your device. No sign-up, no server, and backups are a file you keep.</p>
-          </li>
-        </ul>
+    <main id="top">
+      <!-- ---------------------------------------------------------------- hero -->
+      <section class="hero" id="hero">
+        <div class="spot" aria-hidden="true"></div>
+        <div class="wrap hero-copy">
+          <p class="pill-label"><i></i>Timetable &middot; Academic calendar &middot; Android</p>
+          <h1 class="display silver">Know what's <span class="blue">next.</span></h1>
+          <p class="lede">
+            The class you're in, the one coming up, and where it is. NextClass <strong>follows your academic calendar</strong>,
+            so holidays, special timetable days and one-off changes are <strong>already taken care of</strong>.
+          </p>
+          <div class="cta-row">
+            <a id="download-apk" class="btn" data-apk href="https://github.com/Mithunvisvesh/nextclass/releases/latest/download/NextClass.apk" download>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42L11 13.59V4a1 1 0 0 1 1-1zM5 19a1 1 0 1 0 0 2h14a1 1 0 1 0 0-2H5z"/></svg>
+              Download for Android
+            </a>
+            <a id="open-web" class="btn-ghost" data-web href="./app/">Open web app <span aria-hidden="true">&rsaquo;</span></a>
+          </div>
+          <p class="meta" id="release-meta">Free &middot; Android 7.0 or later &middot; no account needed</p>
+          <p class="notice" id="ios-notice" hidden>The download is an Android app. On iPhone or iPad, use the web app instead.</p>
+        </div>
+
+        <div class="stage">
+          <div class="aurora" aria-hidden="true"></div>
+          <div class="fan" id="fan">
+            <div class="phone side left" aria-hidden="true">
+              <div class="screen"><img src="./src/landing/shots/timetable.jpg" alt="" width="390" height="844" /><div class="glare"></div></div>
+            </div>
+            <div class="phone center" role="img" aria-label="The NextClass Today screen: Big Data Analytics is happening now in room C405, with 35 minutes left">
+              <div class="screen"><img src="./src/landing/shots/today.jpg" alt="" width="390" height="844" fetchpriority="high" /><div class="glare"></div></div>
+            </div>
+            <div class="phone side right" aria-hidden="true">
+              <div class="screen"><img src="./src/landing/shots/calendar.jpg" alt="" width="390" height="844" /><div class="glare"></div></div>
+            </div>
+            <div class="chip-float cf1" aria-hidden="true"><i></i>Happening now &middot; 35m left</div>
+            <div class="chip-float cf2" aria-hidden="true"><i class="red"></i>Holiday &middot; no classes</div>
+            <div class="chip-float cf3" aria-hidden="true"><i class="amber"></i>Monday timetable on Saturday</div>
+          </div>
+        </div>
       </section>
 
-      <section class="wrap install" aria-labelledby="install-title">
-        <h2 id="install-title">Installing the Android app</h2>
-        <ol class="steps">
-          <li>
-            <strong>Download</strong>
-            <span>Tap <em>Download for Android</em> on your phone. The file is <code>NextClass.apk</code>.</span>
-          </li>
-          <li>
-            <strong>Allow the install</strong>
-            <span>Open the file. Android may ask you to allow installs from your browser or Files app &mdash; allow it for this install.</span>
-          </li>
-          <li>
-            <strong>Open NextClass</strong>
-            <span>Set up your profile, then import your timetable and calendar PDFs or add classes yourself.</span>
-          </li>
-        </ol>
-        <p class="fineprint">
-          The app isn't on the Play Store, so Android shows a warning for apps from outside it. To update,
-          download the newest version and install it over the old one &mdash; your data is kept.
-        </p>
+      <!-- ------------------------------------------------------------- marquee -->
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>Happening now</span><span>Next up</span><span>Holidays</span><span>Exam days</span><span>Special timetables</span><span>Electives</span><span>Room changes</span><span>Breaks</span><span>Teaching period</span><span>Offline</span>
+          <span>Happening now</span><span>Next up</span><span>Holidays</span><span>Exam days</span><span>Special timetables</span><span>Electives</span><span>Room changes</span><span>Breaks</span><span>Teaching period</span><span>Offline</span>
+        </div>
+      </div>
+
+      <!-- ----------------------------------------------------------- statement -->
+      <section class="statement" id="how">
+        <div class="wrap">
+          <p id="words">Your timetable says Monday. The calendar says it's a holiday, Saturday follows Monday's timetable, and your elective moved rooms. NextClass reads both, so you just look at your phone and go.</p>
+        </div>
       </section>
 
-      <section class="wrap faq" aria-labelledby="faq-title">
-        <h2 id="faq-title">Questions</h2>
-        <details>
-          <summary>I have an iPhone. Can I use NextClass?</summary>
-          <p>Yes &mdash; use the <a href="./app/">web app</a> in Safari. The download is only for Android.</p>
-        </details>
-        <details>
-          <summary>Are the web app and the Android app linked?</summary>
-          <p>No. Each keeps its own data on its own device. To move your data, use <em>Export JSON</em> in Settings on one and <em>Import JSON</em> on the other.</p>
-        </details>
-        <details>
-          <summary>Where can I see all versions?</summary>
-          <p>Every release is listed on the <a href="https://github.com/Mithunvisvesh/nextclass/releases">GitHub releases page</a>.</p>
-        </details>
+      <!-- --------------------------------------------------------------- story -->
+      <section class="story" id="story" aria-label="How NextClass works, in three steps">
+        <div class="story-sticky">
+          <div class="wrap story-in">
+            <div class="story-text">
+              <ol class="steps">
+                <li class="step is-active" data-step="0">
+                  <span class="n">Step 1 &middot; Bring it in</span>
+                  <h3>Your timetable.<br /><span class="silver">Your electives.</span></h3>
+                  <p>Import your college timetable PDF, or add classes yourself. Pick your electives once and their rooms and faculty fill in everywhere.</p>
+                </li>
+                <li class="step" data-step="1">
+                  <span class="n">Step 2 &middot; Add the calendar</span>
+                  <h3>Holidays, exams,<br /><span class="blue">all handled.</span></h3>
+                  <p>Import the academic calendar too. Holidays, vacations, exam days, "Monday timetable" Saturdays and the end of term change what you see, automatically.</p>
+                </li>
+                <li class="step" data-step="2">
+                  <span class="n">Step 3 &middot; Just look</span>
+                  <h3>Then open it<br />and go.</h3>
+                  <p>Today shows the class happening now, how long is left, what's next and the breaks in between, with rooms and faculty.</p>
+                </li>
+              </ol>
+              <div class="progress" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i></div>
+            </div>
+            <div class="phone story-phone" id="storyPhone" role="img" aria-label="The app: the weekly timetable with electives, the academic calendar, and the Today screen">
+              <div class="screen">
+                <img class="shot is-active" data-shot="0" src="./src/landing/shots/timetable.jpg" alt="" width="390" height="844" loading="lazy" />
+                <img class="shot" data-shot="1" src="./src/landing/shots/calendar.jpg" alt="" width="390" height="844" loading="lazy" />
+                <img class="shot" data-shot="2" src="./src/landing/shots/today.jpg" alt="" width="390" height="844" loading="lazy" />
+                <div class="glare"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- --------------------------------------------------------------- bento -->
+      <section class="section" id="features">
+        <div class="wrap">
+          <div class="section-head rv">
+            <p class="eyebrow">Features</p>
+            <h2 class="headline">Small details.<br /><span class="silver">Fewer wrong rooms.</span></h2>
+          </div>
+          <div class="bento">
+            <div class="tile w4 glow-card rv">
+              <div class="glow" style="background:#3B82F6;right:-160px;top:-180px"></div>
+              <p class="k">Accounts to create</p>
+              <p class="big silver">0</p>
+              <p class="cap">No sign-up and no server. <strong>Everything stays on your device</strong>, and a backup is one file you keep.</p>
+            </div>
+            <div class="tile glow-card rv">
+              <p class="k">Kinds of calendar day</p>
+              <p class="big"><span data-count="6">6</span></p>
+              <p class="cap">Each one changes your day in its own way.</p>
+            </div>
+            <div class="tile w3 glow-card rv">
+              <p class="k">Follows the academic calendar</p>
+              <p class="cap" style="margin-top:12px"><strong>Import the calendar PDF</strong>, check what was found, and save. Ranges like vacations and exam weeks work too.</p>
+              <div class="chips">
+                <span class="chip"><i style="background:#F87171"></i>Holiday</span>
+                <span class="chip"><i style="background:#FBBF24"></i>Special timetable</span>
+                <span class="chip"><i style="background:#A78BFA"></i>Exam</span>
+                <span class="chip"><i style="background:#34D399"></i>Vacation</span>
+                <span class="chip"><i style="background:#60A5FA"></i>Working day</span>
+                <span class="chip"><i style="background:#94A3B8"></i>Other</span>
+              </div>
+            </div>
+            <div class="tile w3 glow-card rv">
+              <div class="glow" style="background:#6366F1;left:-200px;bottom:-240px"></div>
+              <p class="k">One-off changes</p>
+              <p class="big blue" style="font-size:clamp(46px,5.4vw,96px)">Just today.</p>
+              <p class="cap">Cancelled class, swapped slot, different room. <strong>Change one date</strong> and your weekly timetable stays untouched.</p>
+            </div>
+            <div class="tile w3 glow-card rv">
+              <p class="k">Electives</p>
+              <p class="big" style="font-size:clamp(46px,5.4vw,96px)">Pick once.</p>
+              <p class="cap">Choose your professional electives and <strong>every slot updates</strong>, including rooms that change by day.</p>
+            </div>
+            <div class="tile w3 glow-card rv">
+              <p class="k">Made for a quick glance</p>
+              <p class="cap" style="margin-top:12px"><strong>How long is left</strong> in the current class, <strong>what's next</strong>, the breaks in between, and tomorrow's plan the night before.</p>
+              <div class="chips">
+                <span class="chip"><i style="background:#22C55E"></i>Happening now</span>
+                <span class="chip"><i style="background:#60A5FA"></i>Next up</span>
+                <span class="chip"><i style="background:#FBBF24"></i>Breaks</span>
+                <span class="chip"><i style="background:#C4B5FD"></i>Tomorrow</span>
+                <span class="chip"><i style="background:#E2E8F0"></i>Light &amp; dark</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------- gallery -->
+      <section class="gallery" id="gallery" aria-labelledby="gallery-title">
+        <div class="wrap gallery-head">
+          <div class="rv">
+            <p class="eyebrow">A look inside</p>
+            <h2 class="headline" id="gallery-title">Every screen,<br /><span class="silver">one tap away.</span></h2>
+          </div>
+          <div class="gallery-nav">
+            <button type="button" class="round" data-scroll="-1" aria-label="Previous screen">&lsaquo;</button>
+            <button type="button" class="round" data-scroll="1" aria-label="Next screen">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="track" id="track" tabindex="0" aria-label="Screens from the app">
+          <article class="slide">
+            <h4>Today, at a glance.</h4>
+            <p>What's on now, how long is left, and the rest of the day.</p>
+            <div class="phone"><div class="screen"><img src="./src/landing/shots/today.jpg" alt="The Today screen" width="390" height="844" loading="lazy" /><div class="glare"></div></div></div>
+          </article>
+          <article class="slide tint">
+            <h4>Plan tomorrow tonight.</h4>
+            <p>Tomorrow's classes, already adjusted for the calendar.</p>
+            <div class="phone"><div class="screen"><img src="./src/landing/shots/tomorrow.jpg" alt="The Tomorrow screen" width="390" height="844" loading="lazy" /><div class="glare"></div></div></div>
+          </article>
+          <article class="slide">
+            <h4>Your week, your electives.</h4>
+            <p>The weekly timetable, with the electives you picked.</p>
+            <div class="phone"><div class="screen"><img src="./src/landing/shots/timetable.jpg" alt="The Timetable screen with elective choices" width="390" height="844" loading="lazy" /><div class="glare"></div></div></div>
+          </article>
+          <article class="slide tint">
+            <h4>The whole term.</h4>
+            <p>Holidays and special days marked on the calendar.</p>
+            <div class="phone"><div class="screen"><img src="./src/landing/shots/calendar.jpg" alt="The Calendar screen for October" width="390" height="844" loading="lazy" /><div class="glare"></div></div></div>
+          </article>
+          <article class="slide">
+            <h4>Light by day. Dark by night.</h4>
+            <p>Follows your phone, or pick one yourself.</p>
+            <div class="duo">
+              <div class="phone"><div class="screen"><img src="./src/landing/shots/today-light.jpg" alt="The Today screen in light mode" width="390" height="844" loading="lazy" /><div class="glare"></div></div></div>
+              <div class="phone"><div class="screen"><img src="./src/landing/shots/today.jpg" alt="The Today screen in dark mode" width="390" height="844" loading="lazy" /><div class="glare"></div></div></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------- install -->
+      <section class="section install" id="install">
+        <div class="wrap">
+          <div class="section-head rv">
+            <p class="eyebrow">Install</p>
+            <h2 class="headline">Three steps.<br /><span class="silver">About a minute.</span></h2>
+          </div>
+          <ol class="rungs">
+            <li class="rung glow-card rv">
+              <span class="s">01</span>
+              <p class="r">Download.</p>
+              <p class="d">Tap <em>Download for Android</em> on your phone. The file is <code>NextClass.apk</code>.</p>
+            </li>
+            <li class="rung glow-card rv">
+              <span class="s">02</span>
+              <p class="r">Allow the install.</p>
+              <p class="d">Open the file. Android may ask you to allow installs from your browser or Files app. Allow it for this install.</p>
+            </li>
+            <li class="rung glow-card rv">
+              <span class="s">03</span>
+              <p class="r">Open NextClass.</p>
+              <p class="d">Set up your profile, then import your timetable and calendar PDFs or add classes yourself.</p>
+            </li>
+          </ol>
+          <p class="fineprint rv">
+            NextClass isn't on the Play Store, so Android warns about apps from outside it. To update, download the newest
+            version and install it over the old one; your data is kept.
+          </p>
+        </div>
+      </section>
+
+      <!-- ----------------------------------------------------------------- faq -->
+      <section class="section faq" id="faq">
+        <div class="wrap narrow">
+          <div class="section-head rv">
+            <p class="eyebrow">Questions</p>
+            <h2 class="headline">Good to know.</h2>
+          </div>
+          <div class="faq-list">
+            <details class="rv">
+              <summary>I have an iPhone. Can I use NextClass?</summary>
+              <p>Yes. Use the <a href="./app/">web app</a> in Safari. The download is only for Android.</p>
+            </details>
+            <details class="rv">
+              <summary>Are the web app and the Android app linked?</summary>
+              <p>No. Each keeps its own data on its own device. To move your data, use <em>Export JSON</em> in Settings on one and <em>Import JSON</em> on the other.</p>
+            </details>
+            <details class="rv">
+              <summary>Does it need the internet?</summary>
+              <p>The Android app works offline: your timetable and calendar are stored on the phone. Downloading the app and opening the web app need a connection.</p>
+            </details>
+            <details class="rv">
+              <summary>Where can I see all versions?</summary>
+              <p>Every release is listed on the <a href="https://github.com/Mithunvisvesh/nextclass/releases">GitHub releases page</a>.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------- final CTA -->
+      <section class="final">
+        <div class="final-card rv">
+          <div class="final-glow" aria-hidden="true"></div>
+          <h2 class="display silver">Never ask <span class="blue">"which room?"</span> again.</h2>
+          <p class="lede">Free, no account, and your data stays on your phone.</p>
+          <div class="cta-row">
+            <a class="btn" data-apk href="https://github.com/Mithunvisvesh/nextclass/releases/latest/download/NextClass.apk" download>Download for Android</a>
+            <a class="btn-ghost" data-web href="./app/">Open web app <span aria-hidden="true">&rsaquo;</span></a>
+          </div>
+        </div>
       </section>
     </main>
 
-    <footer class="footer wrap">
-      <span>NextClass</span>
-      <a href="https://github.com/Mithunvisvesh/nextclass">Source on GitHub</a>
+    <footer class="footer">
+      <div class="wrap">
+        <span class="brand small"><img src="./assets/icon.png" alt="" width="20" height="20" />NextClass</span>
+        <nav aria-label="Links">
+          <a href="https://github.com/Mithunvisvesh/nextclass/releases">Releases</a>
+          <a href="https://github.com/Mithunvisvesh/nextclass">Source on GitHub</a>
+        </nav>
+      </div>
     </footer>
 
     <script type="module" src="./src/landing/landing.ts"></script>
