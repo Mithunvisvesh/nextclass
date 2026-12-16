@@ -16,6 +16,7 @@ import { DateOverride } from '../types/override';
 import { DailySchedule } from '../types/schedule';
 import { getScheduleForDate } from '../core/scheduleEngine';
 import { getTodayIsoString, addDays, getCurrentTimeIso } from '../core/timeUtils';
+import { resolveImportBatch } from '../core/importConflicts';
 
 export type MobileTab = 'today' | 'tomorrow' | 'timetable' | 'calendar' | 'changes' | 'settings';
 
@@ -336,7 +337,12 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
     classes: Omit<TimetableClass, 'id'>[],
     mode: 'replace' | 'append'
   ) => {
-    const newClasses: TimetableClass[] = classes.map((c, idx) => ({
+    // Append drops classes whose schedule identity (weekday + time range +
+    // course code) already exists, so re-importing the same PDF can never
+    // double the timetable. Replace keeps the reviewed batch untouched — a
+    // full overwrite is an explicit user decision.
+    const batch = resolveImportBatch(activeDataset.timetable.classes, classes, mode);
+    const newClasses: TimetableClass[] = batch.map((c, idx) => ({
       ...c,
       id: `cls-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`,
     }));
