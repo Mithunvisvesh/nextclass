@@ -1,24 +1,139 @@
 <!doctype html>
-<html lang="en" class="h-full">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><polyline points='12 6 12 12 16 14'/></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#4f46e5" />
-    <meta name="description" content="NextClass - Know what's next. Smart student schedule that adapts to holidays, special timetable days, and date-specific class overrides." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="description" content="NextClass shows what class is next, and follows your academic calendar's holidays, special timetable days and changes. Free Android app and web app; your data stays on your device." />
     <title>NextClass — Know what's next</title>
-    <!-- Inter font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-      body {
-        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      }
-    </style>
+    <link rel="icon" type="image/png" href="./assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./src/landing/landing.css" />
   </head>
-  <body class="h-full bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
-    <div id="root" class="h-full"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <header class="hero">
+      <nav class="nav wrap">
+        <a class="brand" href="./">
+          <img src="./assets/icon.png" alt="" width="32" height="32" />
+          <span>NextClass</span>
+        </a>
+        <a class="nav-link" href="./app/">Open web app</a>
+      </nav>
+
+      <div class="hero-body wrap">
+        <div class="hero-copy">
+          <p class="eyebrow">Timetable &amp; academic calendar</p>
+          <h1>Know what's next.</h1>
+          <p class="lede">
+            NextClass shows the class you're in, the one coming up, and where it is &mdash; and it
+            follows your academic calendar, so holidays, special timetable days and one-off changes
+            are already taken care of.
+          </p>
+
+          <div class="cta-row">
+            <a
+              id="download-apk"
+              class="btn btn-primary"
+              href="https://github.com/Mithunvisvesh/nextclass/releases/latest/download/NextClass.apk"
+              download
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42L11 13.59V4a1 1 0 0 1 1-1zM5 19a1 1 0 1 0 0 2h14a1 1 0 1 0 0-2H5z"/></svg>
+              Download for Android
+            </a>
+            <a id="open-web" class="btn btn-secondary" href="./app/">Open web app</a>
+          </div>
+          <p class="meta" id="release-meta">Free &middot; Android 7.0 or later &middot; no account needed</p>
+          <p class="notice" id="ios-notice" hidden>
+            The download is an Android app. On iPhone or iPad, use the web app instead.
+          </p>
+        </div>
+
+        <figure class="hero-card" aria-label="Example of the Today screen">
+          <div class="card-top">
+            <span class="live"><span class="dot"></span>Happening now</span>
+            <span class="pill">25m left</span>
+          </div>
+          <p class="card-course">Machine Learning</p>
+          <p class="card-code">23CSE301 &middot; Lecture</p>
+          <div class="bar"><span style="width: 50%"></span></div>
+          <p class="card-meta">8:10 AM &ndash; 9:00 AM &middot; C404</p>
+          <div class="card-next">
+            <span class="next-label">Next</span>
+            <span>Computer Networks &middot; 9:00 AM &middot; C404</span>
+          </div>
+        </figure>
+      </div>
+    </header>
+
+    <main>
+      <section class="wrap features" aria-labelledby="features-title">
+        <h2 id="features-title">What it does</h2>
+        <ul class="feature-grid">
+          <li>
+            <h3>Today at a glance</h3>
+            <p>The class happening now, what's next, and the breaks in between, with rooms and faculty.</p>
+          </li>
+          <li>
+            <h3>Follows your calendar</h3>
+            <p>Holidays, vacations, exam days, "Monday timetable" days and the end of the teaching period are handled for you.</p>
+          </li>
+          <li>
+            <h3>Import your PDFs</h3>
+            <p>Bring in your college timetable and academic calendar PDFs, review what was found, and save.</p>
+          </li>
+          <li>
+            <h3>Your data stays with you</h3>
+            <p>Everything is stored on your device. No sign-up, no server, and backups are a file you keep.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="wrap install" aria-labelledby="install-title">
+        <h2 id="install-title">Installing the Android app</h2>
+        <ol class="steps">
+          <li>
+            <strong>Download</strong>
+            <span>Tap <em>Download for Android</em> on your phone. The file is <code>NextClass.apk</code>.</span>
+          </li>
+          <li>
+            <strong>Allow the install</strong>
+            <span>Open the file. Android may ask you to allow installs from your browser or Files app &mdash; allow it for this install.</span>
+          </li>
+          <li>
+            <strong>Open NextClass</strong>
+            <span>Set up your profile, then import your timetable and calendar PDFs or add classes yourself.</span>
+          </li>
+        </ol>
+        <p class="fineprint">
+          The app isn't on the Play Store, so Android shows a warning for apps from outside it. To update,
+          download the newest version and install it over the old one &mdash; your data is kept.
+        </p>
+      </section>
+
+      <section class="wrap faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>I have an iPhone. Can I use NextClass?</summary>
+          <p>Yes &mdash; use the <a href="./app/">web app</a> in Safari. The download is only for Android.</p>
+        </details>
+        <details>
+          <summary>Are the web app and the Android app linked?</summary>
+          <p>No. Each keeps its own data on its own device. To move your data, use <em>Export JSON</em> in Settings on one and <em>Import JSON</em> on the other.</p>
+        </details>
+        <details>
+          <summary>Where can I see all versions?</summary>
+          <p>Every release is listed on the <a href="https://github.com/Mithunvisvesh/nextclass/releases">GitHub releases page</a>.</p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="footer wrap">
+      <span>NextClass</span>
+      <a href="https://github.com/Mithunvisvesh/nextclass">Source on GitHub</a>
+    </footer>
+
+    <script type="module" src="./src/landing/landing.ts"></script>
   </body>
 </html>

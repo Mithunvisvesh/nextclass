@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, StyleSheet, StatusBar, BackHandler } from 'react-native';
+import { View, StyleSheet, StatusBar, BackHandler, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMobileSchedule } from '../context/MobileScheduleContext';
 import { useTheme } from '../theme/theme';
@@ -21,8 +21,10 @@ export const MobileApp: React.FC = () => {
   const { colors, isDark } = useTheme();
 
   // Android back button: return to Today from other tabs; on Today (or
-  // during onboarding) let the system close the app. No-op on web/iOS.
+  // during onboarding) let the system close the app. Android only: there is
+  // no back button on iOS, and react-native-web logs an error if used.
   useEffect(() => {
+    if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!hasOnboarded) return false;
       const next = tabAfterBackPress(activeTab);

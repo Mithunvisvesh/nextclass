@@ -26,6 +26,16 @@ export default defineConfig({
     global: 'window',
     __DEV__: JSON.stringify(false),
   },
+  build: {
+    rollupOptions: {
+      // Two pages: the landing page (download / open) at the site root and
+      // the web app at /app/.
+      input: {
+        landing: path.resolve(__dirname, 'index.html'),
+        app: path.resolve(__dirname, 'app/index.html'),
+      },
+    },
+  },
   server: {
     port: 3000,
     open: false,
