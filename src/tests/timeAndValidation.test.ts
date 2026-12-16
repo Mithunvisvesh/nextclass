@@ -191,3 +191,43 @@ describe('Stored / imported data validation (validator.ts)', () => {
     expect(badFormat.isValid).toBe(false);
   });
 });
+
+describe('Validator preserves data and rejects impossible dates', () => {
+  const baseClass = {
+    id: 'c1',
+    courseCode: '23CSE301',
+    courseName: 'Machine Learning',
+    faculty: 'Dr. Debanjali',
+    dayOfWeek: 'Monday',
+    startTime: '08:10',
+    endTime: '09:00',
+    room: 'C404',
+    type: 'lecture',
+  };
+
+  it('V1: keeps color and instructor through validation (they were silently dropped on every app launch)', () => {
+    const v = validateTimetable({ classes: [{ ...baseClass, color: '#2563EB', instructor: 'Mr. Bharath' }] });
+    expect(v.isValid).toBe(true);
+    expect(v.data!.classes[0].color).toBe('#2563EB');
+    expect(v.data!.classes[0].instructor).toBe('Mr. Bharath');
+  });
+
+  it('V2: a class without color/instructor gets no placeholder values', () => {
+    const v = validateTimetable({ classes: [baseClass] });
+    expect(v.data!.classes[0].color).toBeUndefined();
+    expect(v.data!.classes[0].instructor).toBeUndefined();
+  });
+
+  it('V3: calendar entry dates must be real calendar dates', () => {
+    for (const date of ['2026-02-30', '2026-13-01', '2026-04-31']) {
+      const v = validateCalendar({ entries: [{ id: 'x', date, title: 'Holiday', type: 'holiday' }] });
+      expect(v.isValid, date).toBe(false);
+    }
+    expect(validateCalendar({ entries: [{ id: 'x', date: '2028-02-29', title: 'Leap', type: 'holiday' }] }).isValid).toBe(true);
+  });
+
+  it('V4: override dates must be real calendar dates', () => {
+    const v = validateOverrides([{ id: 'o', date: '2026-02-30', type: 'cancel', targetClassId: 'c1' }]);
+    expect(v.isValid).toBe(false);
+  });
+});

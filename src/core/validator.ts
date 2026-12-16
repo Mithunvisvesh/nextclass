@@ -71,7 +71,11 @@ export function validateTimetable(data: any): ValidationResult<WeeklyTimetable> 
       room: String(item.room || 'TBD'),
       type: (VALID_TYPES.includes(item.type) ? item.type : 'lecture') as ClassType,
       slot: item.slot ? String(item.slot) : undefined,
-      notes: item.notes ? String(item.notes) : undefined
+      notes: item.notes ? String(item.notes) : undefined,
+      // Optional display fields: must survive validation, which also runs on
+      // every app launch (loadUserData) and on backup import.
+      ...(typeof item.color === 'string' && item.color ? { color: item.color } : {}),
+      ...(typeof item.instructor === 'string' && item.instructor ? { instructor: item.instructor } : {})
     });
   });
 
@@ -104,7 +108,7 @@ export function validateCalendar(data: any): ValidationResult<AcademicCalendar> 
       errors.push(`Calendar Entry #${idx}: Missing or invalid ID`);
       return;
     }
-    if (!item.date || typeof item.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+    if (!isValidIsoDateString(item.date)) {
       errors.push(`Calendar Entry #${idx}: Invalid date format (expected YYYY-MM-DD)`);
       return;
     }
@@ -169,7 +173,7 @@ export function validateOverrides(data: any): ValidationResult<DateOverride[]> {
       errors.push(`Override #${idx}: Missing or invalid ID`);
       return;
     }
-    if (!item.date || typeof item.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+    if (!isValidIsoDateString(item.date)) {
       errors.push(`Override #${idx}: Invalid date format (expected YYYY-MM-DD)`);
       return;
     }
