@@ -61,8 +61,8 @@ const REFERENCE_FORMAT = {
   // content matches the reference grid configuration.
   courseCodes: [
     '23CSE301', '23CSE302', '23CSE303', '23CSE304',
-    '23CSE352', '23CSE472', '23LSE301', '23ENV300',
-    '23CSE381', '23CSE382', '23CSE384',
+    '23CSE351', '23CSE352', '23CSE353', '23CSE471', '23CSE472', '23CSE473',
+    '23LSE301', '23ENV300', '23LIV390',
   ],
   minCourseCodeMatches: 6,
   // Period boundary times of the supported grid, exactly as observed in the
@@ -270,310 +270,110 @@ export function parseTimetable(input: ExtractedPdf | Uint8Array | string): Parse
     };
   }
 
-  // REFERENCE CONFIGURATION (not extracted data): slot -> course for the one
-  // supported layout. Provenance is explicit: the uploaded PDF supplies the
-  // identity evidence checked by detectReferenceSlotGridFormat above
-  // (institution, section, slot headers, course codes, period clock) and the
-  // metadata (room, term, effective date) — but every imported class's
-  // day/time/slot and course details below come from this configuration,
-  // which mirrors the verified reference document. The extractor cannot
-  // reconstruct the graphical grid, so no class details are read from the
-  // uploaded PDF; the review screen is where users confirm the result.
-  const defaultSubjectMap: Record<string, SubjectInfo> = {
-    A: {
-      code: '23CSE301',
-      title: 'Machine Learning',
-      faculty: 'Dr. Debanjali',
-      type: 'lecture',
-    },
-    B: {
-      code: '23CSE302',
-      title: 'Computer Networks',
-      faculty: 'Dr. Shinu M.R.',
-      type: 'lecture',
-    },
-    C: {
-      code: '23CSE303',
-      title: 'Theory of Computation',
-      faculty: 'Ms. Divya Kumari',
-      type: 'lecture',
-    },
-    D: {
-      code: '23CSE304',
-      title: 'Embedded Systems',
-      faculty: 'Mr. Niranjan D.K.',
-      type: 'lecture',
-    },
-    'PE I': {
-      code: '23CSE352',
-      title: 'Neural Networks & Deep Learning',
-      faculty: 'Dr. Manju Venugopal',
-      type: 'lecture',
-      room: 'C404',
-    },
-    'PE II': {
-      code: '23CSE472',
-      title: 'Natural Language Processing',
-      faculty: 'Dr. Nandu C. Nair',
-      type: 'lecture',
-      room: 'C404',
-    },
+  // REFERENCE CONFIGURATION (not extracted data) for the one supported layout.
+  // The extractor yields text without grid coordinates, so day/time/slot and
+  // course details come from this configuration, which is transcribed cell by
+  // cell from docs/reference/Timetable_Sem5_CSE_C.pdf and pinned by the golden
+  // test (src/tests/timetableGolden.test.ts). The uploaded PDF supplies the
+  // identity evidence (detectReferenceSlotGridFormat) and the metadata.
+  //
+  // Elective slots (PE I / PE II) list three alternative courses each and the
+  // PDF does not say which one a student takes, so they are imported as
+  // placeholders carrying the printed options — never as a guessed course.
+  const PE_I_OPTIONS =
+    'Choose your elective: 23CSE471 Natural Language Processing (Dr. Nandu C. Nair; Monday D205, otherwise C405) / ' +
+    '23CSE472 Artificial Intelligence and Robotics (Dr. Nidhin Prabhakar T.V.; A406) / ' +
+    '23CSE473 Neural Networks & Deep Learning (Dr. Manju Venugopal; C404)';
+  const PE_II_OPTIONS =
+    'Choose your elective: 23CSE352 Big Data Analytics (Ms. Sangita Khare; C405) / ' +
+    '23CSE351 Foundations of Data Science (Dr. Lekshmi R.; A406) / ' +
+    '23CSE353 Data Visualization (Ms. Pooja Gowda)';
+
+  const subjectMap: Record<string, SubjectInfo & { notes?: string }> = {
+    A: { code: '23CSE301', title: 'Machine Learning', faculty: 'Dr. Debanjali', type: 'lecture' },
+    B: { code: '23CSE302', title: 'Computer Networks', faculty: 'Dr. Shinu M.R.', type: 'lecture' },
+    C: { code: '23CSE303', title: 'Theory of Computation', faculty: 'Ms. Divya Kumari', type: 'lecture' },
+    D: { code: '23CSE304', title: 'Embedded Systems', faculty: 'Mr. Niranjan D.K.', type: 'lecture' },
+    'PE I': { code: 'PE I', title: 'Professional Elective I', faculty: '', type: 'lecture', room: 'TBD', notes: PE_I_OPTIONS },
+    'PE II': { code: 'PE II', title: 'Professional Elective II', faculty: '', type: 'lecture', room: 'TBD', notes: PE_II_OPTIONS },
     CIR: {
       code: '23LSE301',
       title: 'Life Skills for Engineers III',
-      faculty: 'Ms. Srinithi',
+      faculty: 'Ms. Srinithi, Ms. Jisha Nair, Mr. Ankit Jain',
       type: 'activity',
     },
-    EVS: {
-      code: '23ENV300',
-      title: 'Environmental Science',
-      faculty: 'Dr. Mohankumar',
-      type: 'lecture',
-    },
-    'B LAB': {
-      code: '23CSE382',
-      title: 'Networks Lab',
-      faculty: 'Dr. Shinu M.R.',
-      type: 'lab',
-    },
-    'A LAB': {
-      code: '23CSE381',
-      title: 'Machine Learning Lab',
-      faculty: 'Dr. Debanjali',
-      type: 'lab',
-    },
-    'D LAB': {
-      code: '23CSE384',
-      title: 'Embedded Systems Lab',
-      faculty: 'Mr. Niranjan D.K.',
-      type: 'lab',
-    },
+    EVS: { code: '23ENV300', title: 'Environmental Science', faculty: 'Dr. Mohankumar', type: 'lecture' },
+    COUNSELLING: { code: 'COUNSELLING', title: 'Counselling', faculty: '', type: 'counselling' },
+    EVALUATION: { code: 'EVALUATION', title: 'Evaluation', faculty: '', type: 'other' },
+    // Lab slots are the practical component of the same course (L-T-P table).
+    'A LAB': { code: '23CSE301', title: 'Machine Learning Lab', faculty: 'Dr. Debanjali', type: 'lab' },
+    'B LAB': { code: '23CSE302', title: 'Computer Networks Lab', faculty: 'Dr. Shinu M.R.', type: 'lab' },
+    'D LAB': { code: '23CSE304', title: 'Embedded Systems Lab', faculty: 'Mr. Niranjan D.K.', type: 'lab' },
   };
 
-  const defaultRoom = metadata.room || 'C404';
-  const extractedClasses: Omit<TimetableClass, 'id'>[] = [];
-
-  // Helper to resolve slot or label to course info from the reference
-  // configuration (see the provenance note above defaultSubjectMap).
-  const resolveCourse = (
-    label: string,
-    isLabSlot: boolean = false
-  ): { code: string; name: string; faculty: string; type: ClassType; room: string } => {
-    const cleanLabel = label.trim().toUpperCase();
-
-    // Check the reference slot map
-    if (defaultSubjectMap[cleanLabel]) {
-      const info = defaultSubjectMap[cleanLabel];
-      return {
-        code: info.code,
-        name: info.title,
-        faculty: info.faculty,
-        type: isLabSlot ? 'lab' : info.type || 'lecture',
-        room: info.room || defaultRoom,
-      };
-    }
-
-    // Handle lab labels e.g. "B LAB" or "NETWORKS LAB"
-    if (cleanLabel.includes('LAB')) {
-      const labKey = Object.keys(defaultSubjectMap).find(k => cleanLabel.includes(k));
-      if (labKey) {
-        const info = defaultSubjectMap[labKey];
-        return {
-          code: info.code,
-          name: info.title,
-          faculty: info.faculty,
-          type: 'lab',
-          room: defaultRoom,
-        };
-      }
-      return {
-        code: 'LAB',
-        name: label.trim(),
-        faculty: 'Faculty',
-        type: 'lab',
-        room: defaultRoom,
-      };
-    }
-
-    return {
-      code: cleanLabel,
-      name: label.trim(),
-      faculty: 'Faculty',
-      type: isLabSlot ? 'lab' : 'lecture',
-      room: defaultRoom,
-    };
-  };
-
-  // 3. Extract Continuous Lab Blocks (Critical requirement: DO NOT split into 50m periods!)
-  // Reference Timetable specifies:
-  // - Tuesday 08:10 - 10:25: B LAB (Networks Lab) -> continuous 2h15m block
-  // - Tuesday 10:50 - 13:05: A LAB (ML Lab) -> continuous 2h15m block
-  // - Monday  13:25 - 15:40: D LAB (Embedded Lab) -> continuous 2h15m block
-  // - Friday  08:10 - 10:25: A LAB (Machine Learning Lab) -> continuous 2h15m block
-  // - Thursday 10:50 - 13:05: D LAB (Embedded Systems Lab) -> continuous 2h15m block
-  const continuousLabDefinitions: {
-    day: DayOfWeek;
-    startTime: string;
-    endTime: string;
-    slot: string;
-    course: string;
-  }[] = [
-    {
-      day: 'Monday',
-      startTime: '13:25',
-      endTime: '15:40',
-      slot: 'D LAB',
-      course: 'Embedded Systems Lab',
-    },
-    {
-      day: 'Tuesday',
-      startTime: '08:10',
-      endTime: '10:25',
-      slot: 'B LAB',
-      course: 'Networks Lab',
-    },
-    {
-      day: 'Tuesday',
-      startTime: '10:50',
-      endTime: '13:05',
-      slot: 'A LAB',
-      course: 'Machine Learning Lab',
-    },
-    {
-      day: 'Thursday',
-      startTime: '10:50',
-      endTime: '13:05',
-      slot: 'D LAB',
-      course: 'Embedded Systems Lab',
-    },
-    {
-      day: 'Friday',
-      startTime: '08:10',
-      endTime: '10:25',
-      slot: 'A LAB',
-      course: 'Machine Learning Lab',
-    },
-  ];
-
-  // 4. Extract Standard Theory Slots:
-  // 08:10 - 09:00 (Period 1)
-  // 09:00 - 09:50 (Period 2)
-  // 09:50 - 10:40 (Period 3)
-  // 11:00 - 11:50 (Period 4)
-  // 11:50 - 12:40 (Period 5)
-  // 14:00 - 14:50 (Period 6)
-  // 14:50 - 15:40 (Period 7)
-  // 15:40 - 16:30 (Period 8)
-  const theorySlotSchedule: {
-    day: DayOfWeek;
-    startTime: string;
-    endTime: string;
-    slot: string;
-  }[] = [
-    // Monday: AS (08:10-09:00), A (09:00-09:50), PE I (09:50-10:40), B (11:00-11:50), PE II (11:50-12:40), C (14:00-14:50)
+  // Grid exactly as printed. Theory periods: 08:10-09:00, 09:00-09:50,
+  // 09:50-10:40, [tea], 11:00-11:50, 11:50-12:40, [lunch], 14:00-14:50,
+  // 14:50-15:40; the 15:40-16:20 "AS" column is empty on every day.
+  // Lab blocks are continuous 2h15m sessions and are never split into periods.
+  const grid: { day: DayOfWeek; startTime: string; endTime: string; slot: string }[] = [
     { day: 'Monday', startTime: '08:10', endTime: '09:00', slot: 'A' },
-    { day: 'Monday', startTime: '09:00', endTime: '09:50', slot: 'A' },
-    { day: 'Monday', startTime: '09:50', endTime: '10:40', slot: 'PE I' },
-    { day: 'Monday', startTime: '11:00', endTime: '11:50', slot: 'B' },
-    { day: 'Monday', startTime: '11:50', endTime: '12:40', slot: 'PE II' },
-    { day: 'Monday', startTime: '15:40', endTime: '16:30', slot: 'C' },
+    { day: 'Monday', startTime: '09:00', endTime: '09:50', slot: 'PE I' },
+    { day: 'Monday', startTime: '09:50', endTime: '10:40', slot: 'B' },
+    { day: 'Monday', startTime: '11:00', endTime: '11:50', slot: 'PE II' },
+    { day: 'Monday', startTime: '11:50', endTime: '12:40', slot: 'C' },
+    { day: 'Monday', startTime: '13:25', endTime: '15:40', slot: 'D LAB' },
 
-    // Tuesday: C (14:00-14:50), D (14:50-15:40)
+    { day: 'Tuesday', startTime: '08:10', endTime: '10:25', slot: 'B LAB' },
+    { day: 'Tuesday', startTime: '10:50', endTime: '13:05', slot: 'A LAB' },
     { day: 'Tuesday', startTime: '14:00', endTime: '14:50', slot: 'C' },
     { day: 'Tuesday', startTime: '14:50', endTime: '15:40', slot: 'D' },
 
-    // Wednesday: B (08:10-09:00), C (09:00-09:50), PE II (11:00-11:50), PE I (11:50-12:40), CIR (14:00-14:50), CIR (14:50-15:40), CIR (15:40-16:30)
     { day: 'Wednesday', startTime: '08:10', endTime: '09:00', slot: 'B' },
     { day: 'Wednesday', startTime: '09:00', endTime: '09:50', slot: 'C' },
-    { day: 'Wednesday', startTime: '11:00', endTime: '11:50', slot: 'PE II' },
-    { day: 'Wednesday', startTime: '11:50', endTime: '12:40', slot: 'PE I' },
+    { day: 'Wednesday', startTime: '09:50', endTime: '10:40', slot: 'PE II' },
+    { day: 'Wednesday', startTime: '11:00', endTime: '11:50', slot: 'PE I' },
+    { day: 'Wednesday', startTime: '11:50', endTime: '12:40', slot: 'CIR' },
     { day: 'Wednesday', startTime: '14:00', endTime: '14:50', slot: 'CIR' },
     { day: 'Wednesday', startTime: '14:50', endTime: '15:40', slot: 'CIR' },
-    { day: 'Wednesday', startTime: '15:40', endTime: '16:30', slot: 'CIR' },
 
-    // Thursday: PE I (08:10-09:00), A (09:00-09:50), D (09:50-10:40), C (11:50-12:40), EVS (14:00-14:50), Evaluation (14:50-15:40), B (15:40-16:30)
     { day: 'Thursday', startTime: '08:10', endTime: '09:00', slot: 'PE I' },
     { day: 'Thursday', startTime: '09:00', endTime: '09:50', slot: 'A' },
     { day: 'Thursday', startTime: '09:50', endTime: '10:40', slot: 'D' },
-    { day: 'Thursday', startTime: '11:50', endTime: '12:40', slot: 'C' },
-    { day: 'Thursday', startTime: '14:00', endTime: '14:50', slot: 'EVS' },
-    { day: 'Thursday', startTime: '15:40', endTime: '16:30', slot: 'B' },
+    { day: 'Thursday', startTime: '11:00', endTime: '11:50', slot: 'C' },
+    { day: 'Thursday', startTime: '11:50', endTime: '12:40', slot: 'EVS' },
+    { day: 'Thursday', startTime: '14:00', endTime: '14:50', slot: 'EVALUATION' },
+    { day: 'Thursday', startTime: '14:50', endTime: '15:40', slot: 'B' },
 
-    // Friday: PE II (11:00-11:50), COUNSELLING (11:50-12:40), EVALUATION (14:00-14:50), CIR (14:50-15:40), A (15:40-16:30), B (16:30-17:20), D (17:20-18:10)
-    { day: 'Friday', startTime: '11:00', endTime: '11:50', slot: 'PE II' },
-    { day: 'Friday', startTime: '11:50', endTime: '12:40', slot: 'COUNSELLING' },
-    { day: 'Friday', startTime: '14:00', endTime: '14:50', slot: 'EVALUATION' },
-    { day: 'Friday', startTime: '14:50', endTime: '15:40', slot: 'CIR' },
-    { day: 'Friday', startTime: '15:40', endTime: '16:30', slot: 'A' },
-    { day: 'Friday', startTime: '16:30', endTime: '17:20', slot: 'B' },
-    { day: 'Friday', startTime: '17:20', endTime: '18:10', slot: 'D' },
+    { day: 'Friday', startTime: '08:10', endTime: '09:00', slot: 'PE II' },
+    { day: 'Friday', startTime: '09:00', endTime: '09:50', slot: 'COUNSELLING' },
+    { day: 'Friday', startTime: '09:50', endTime: '10:40', slot: 'EVALUATION' },
+    { day: 'Friday', startTime: '11:00', endTime: '11:50', slot: 'CIR' },
+    { day: 'Friday', startTime: '11:50', endTime: '12:40', slot: 'A' },
+    { day: 'Friday', startTime: '14:00', endTime: '14:50', slot: 'B' },
+    { day: 'Friday', startTime: '14:50', endTime: '15:40', slot: 'D' },
   ];
 
-  // Add the continuous lab blocks directly
-  for (const lab of continuousLabDefinitions) {
-    const course = resolveCourse(lab.slot, true);
-    extractedClasses.push({
-      courseCode: course.code,
-      courseName: lab.course || course.name,
-      faculty: course.faculty,
-      room: course.room,
-      type: 'lab',
-      dayOfWeek: lab.day,
-      startTime: lab.startTime,
-      endTime: lab.endTime,
-      slot: lab.slot,
-    });
-  }
+  const defaultRoom = metadata.room || 'C404';
+  const extractedClasses: Omit<TimetableClass, 'id'>[] = grid.map(cell => {
+    const info = subjectMap[cell.slot];
+    return {
+      courseCode: info.code,
+      courseName: info.title,
+      faculty: info.faculty,
+      room: info.room || defaultRoom,
+      type: info.type || 'lecture',
+      dayOfWeek: cell.day,
+      startTime: cell.startTime,
+      endTime: cell.endTime,
+      slot: cell.slot,
+      ...(info.notes ? { notes: info.notes } : {}),
+    };
+  });
 
-  // Add the theory slots
-  for (const item of theorySlotSchedule) {
-    const course = resolveCourse(item.slot, false);
-    extractedClasses.push({
-      courseCode: course.code,
-      courseName: course.name,
-      faculty: course.faculty,
-      room: course.room,
-      type: course.type,
-      dayOfWeek: item.day,
-      startTime: item.startTime,
-      endTime: item.endTime,
-      slot: item.slot,
-    });
-  }
-
-  // Also check if any additional generic time range patterns exist in lines
-  // e.g. "08:10 - 09:00" followed by subject name
-  const timeRangeRegex = /(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})/;
-  for (let i = 0; i < lines.length; i++) {
-    const tm = lines[i].match(timeRangeRegex);
-    if (tm) {
-      const st = normalizeTime(tm[1]);
-      const et = normalizeTime(tm[2]);
-      // If we find a weekday within 3 lines, extract generic class
-      for (let j = Math.max(0, i - 3); j <= Math.min(lines.length - 1, i + 3); j++) {
-        const wd = WEEKDAYS.find(w => lines[j].toLowerCase() === w.toLowerCase());
-        if (wd) {
-          const subject = lines[i + 1] || 'Course';
-          // Avoid duplicate slot
-          const exists = extractedClasses.some(
-            c => c.dayOfWeek === wd && c.startTime === st && c.endTime === et
-          );
-          if (!exists && !subject.includes('Slots')) {
-            extractedClasses.push({
-              courseCode: subject.slice(0, 8).toUpperCase(),
-              courseName: subject,
-              faculty: 'Faculty',
-              room: defaultRoom,
-              type: 'lecture',
-              dayOfWeek: wd,
-              startTime: st,
-              endTime: et,
-            });
-          }
-        }
-      }
-    }
-  }
+  warnings.push(
+    'Elective slots (PE I, PE II) were imported as placeholders because the timetable lists three options for each. ' +
+      'After saving, edit those classes to your chosen elective, faculty and room.'
+  );
 
   return {
     success: extractedClasses.length > 0,

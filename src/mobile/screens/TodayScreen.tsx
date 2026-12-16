@@ -35,6 +35,7 @@ import {
 } from '../../core/timeUtils';
 import { pickAndParseTimetable, pickAndParseCalendar } from '../../services/pdf/fileImportService';
 import { TimetableReviewModal } from '../components/modals/TimetableReviewModal';
+import { countChangesTiedToClasses } from '../../core/importConflicts';
 import { CalendarReviewModal } from '../components/modals/CalendarReviewModal';
 import { ParsedTimetableResult } from '../../services/pdf/timetableParser';
 import { ParsedCalendarResult } from '../../services/pdf/calendarParser';
@@ -49,6 +50,7 @@ export const TodayScreen: React.FC = () => {
     exitDemoMode,
     activeMode,
     timetable,
+    overrides,
     calendar,
     importTimetableClasses,
     importCalendarEntries,
@@ -503,6 +505,7 @@ export const TodayScreen: React.FC = () => {
         parsedResult={timetableResult}
         onClose={() => setShowTimetableReview(false)}
         hasExistingClasses={timetable.classes.length > 0}
+        replaceOrphansChangeCount={countChangesTiedToClasses(overrides, timetable.classes)}
         onConfirm={async (newClasses, mode) => {
           await importTimetableClasses(newClasses, mode);
           setShowTimetableReview(false);

@@ -109,3 +109,21 @@ export function resolveImportBatch(
   const drop = new Set(analyzeImportConflicts(existing, incoming).duplicateIncomingIndices);
   return incoming.filter((_, i) => !drop.has(i));
 }
+
+/**
+ * Count saved date-specific changes that reference any of `classes` by ID
+ * (target or swap partner). A Replace import assigns fresh IDs to every
+ * class, so these changes would silently stop applying; the review screen
+ * uses this count to warn before the user chooses Replace.
+ */
+export function countChangesTiedToClasses(
+  overrides: Array<{ targetClassId?: string; swapWithClassId?: string }>,
+  classes: Array<{ id: string }>
+): number {
+  const ids = new Set(classes.map(c => c.id));
+  return overrides.filter(
+    o =>
+      (o.targetClassId !== undefined && ids.has(o.targetClassId)) ||
+      (o.swapWithClassId !== undefined && ids.has(o.swapWithClassId))
+  ).length;
+}

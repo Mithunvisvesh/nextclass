@@ -25,6 +25,7 @@ import {
 import { formatTime12Hour, parseTimeToMinutes } from '../../core/timeUtils';
 import { pickAndParseTimetable } from '../../services/pdf/fileImportService';
 import { TimetableReviewModal } from '../components/modals/TimetableReviewModal';
+import { countChangesTiedToClasses } from '../../core/importConflicts';
 import { ParsedTimetableResult } from '../../services/pdf/timetableParser';
 
 const DAYS: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -32,6 +33,7 @@ const DAYS: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday
 export const TimetableScreen: React.FC = () => {
   const {
     timetable,
+    overrides,
     addTimetableClass,
     updateTimetableClass,
     deleteTimetableClass,
@@ -355,6 +357,7 @@ export const TimetableScreen: React.FC = () => {
         parsedResult={timetableResult}
         onClose={() => setShowReviewModal(false)}
         hasExistingClasses={timetable.classes.length > 0}
+        replaceOrphansChangeCount={countChangesTiedToClasses(overrides, timetable.classes)}
         onConfirm={async (newClasses, mode) => {
           await importTimetableClasses(newClasses, mode);
           setShowReviewModal(false);

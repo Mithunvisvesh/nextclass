@@ -7,6 +7,7 @@ import {
   analyzeImportConflicts,
   classContentSignature,
   resolveImportBatch,
+  countChangesTiedToClasses,
   AppendableClass,
 } from '../core/importConflicts';
 
@@ -164,5 +165,19 @@ describe('Import Duplicate Prevention (append mode)', () => {
     const nonPadded = mkClass({ courseCode: '23CSE301', dayOfWeek: 'Monday', startTime: '8:10', endTime: '9:00' });
     expect(classContentSignature(nonPadded)).toBeNull();
     expect(resolveImportBatch([], [a, nonPadded], 'append').length).toBe(2);
+  });
+});
+
+describe('Replace import: changes tied to existing classes', () => {
+  it('R10: counts changes whose target or swap partner is an existing class', () => {
+    const classes = [{ id: 'a' }, { id: 'b' }];
+    const overrides = [
+      { targetClassId: 'a' },                       // cancel / room / time on a
+      { targetClassId: 'x', swapWithClassId: 'b' }, // swap partner b
+      { targetClassId: 'gone' },                    // already orphaned
+      {},                                           // source_day: no class ref
+    ];
+    expect(countChangesTiedToClasses(overrides, classes)).toBe(2);
+    expect(countChangesTiedToClasses(overrides, [])).toBe(0);
   });
 });

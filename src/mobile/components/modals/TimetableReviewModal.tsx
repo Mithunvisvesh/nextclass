@@ -32,6 +32,9 @@ interface TimetableReviewModalProps {
   onClose: () => void;
   onConfirm: (classes: Omit<TimetableClass, 'id'>[], mode: 'replace' | 'append') => Promise<void>;
   hasExistingClasses: boolean;
+  /** Saved date-specific changes that point at existing classes. A Replace
+   *  import gives every class a new ID, so these would stop applying. */
+  replaceOrphansChangeCount?: number;
 }
 
 export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
@@ -40,6 +43,7 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
   onClose,
   onConfirm,
   hasExistingClasses,
+  replaceOrphansChangeCount = 0,
 }) => {
   const { colors } = useTheme();
 
@@ -116,6 +120,20 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
           </Text>
         </View>
 
+        {/* Importer warnings (e.g. elective placeholders that need a choice) */}
+        {parsedResult.warnings.length > 0 && (
+          <View style={[styles.warningBanner, { borderColor: '#F59E0B' }]}>
+            <AlertTriangle size={16} color="#D97706" />
+            <View style={{ flex: 1 }}>
+              {parsedResult.warnings.map((w, i) => (
+                <Text key={i} style={[styles.bannerText, { color: colors.text }]}>
+                  {w}
+                </Text>
+              ))}
+            </View>
+          </View>
+        )}
+
         {/* Classes List */}
         <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
           {days.map(day => {
@@ -176,6 +194,12 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
                     <Text style={[styles.courseCode, { color: colors.textSecondary }]}>
                       {item.courseCode}
                     </Text>
+
+                    {item.notes ? (
+                      <Text style={[styles.notesText, { color: colors.textSecondary }]}>
+                        {item.notes}
+                      </Text>
+                    ) : null}
 
                     <View style={styles.metaRow}>
                       <View style={styles.metaItem}>
@@ -238,6 +262,13 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
               >
                 <Text style={styles.promptActionText}>Replace Existing Timetable</Text>
               </TouchableOpacity>
+              {replaceOrphansChangeCount > 0 && (
+                <Text style={[styles.promptWarn, { color: '#B45309' }]}>
+                  Replacing will stop {replaceOrphansChangeCount} saved schedule change
+                  {replaceOrphansChangeCount === 1 ? '' : 's'} (cancellations, room or time changes, swaps)
+                  from applying, because they belong to the classes being replaced. Choose Add / Merge to keep them.
+                </Text>
+              )}
 
               <TouchableOpacity
                 style={[styles.promptActionBtn, { backgroundColor: colors.surfaceVariant }]}
@@ -289,6 +320,27 @@ const styles = StyleSheet.create({
   banner: {
     paddingHorizontal: 16,
     paddingVertical: 10,
+  },
+  warningBanner: {
+    flexDirection: 'row',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderRadius: 10,
+    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+  },
+  notesText: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 4,
+  },
+  promptWarn: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: -4,
+    marginBottom: 10,
   },
   bannerText: {
     fontSize: 12,
