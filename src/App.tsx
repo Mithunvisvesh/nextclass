@@ -132,7 +132,7 @@ export const App: React.FC = () => {
           <SafeAreaProvider style={{ flex: 1 }}>
             <MobileScheduleProvider>
               <div className="flex-1 flex items-center justify-center p-0 sm:p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
-                <div className="w-full sm:max-w-[430px] h-[100dvh] sm:h-[880px] sm:max-h-[92vh] sm:rounded-[36px] sm:border-[5px] sm:border-slate-800 shadow-2xl overflow-hidden flex flex-col bg-slate-50 relative">
+                <div id="nc-modal-host" className="w-full sm:max-w-[430px] h-[100dvh] sm:h-[880px] sm:max-h-[92vh] sm:rounded-[36px] sm:border-[5px] sm:border-slate-800 shadow-2xl overflow-hidden flex flex-col bg-slate-50 relative">
                   <MobileApp />
                 </div>
               </div>

@@ -34,6 +34,7 @@ import {
   yearMonthOfIsoDate,
 } from '../../core/timeUtils';
 import { calendarEntryAppliesToDate } from '../../core/scheduleEngine';
+import { entryAppliesToStudent } from '../../core/cohort';
 import { pickAndParseCalendar } from '../../services/pdf/fileImportService';
 import { CalendarReviewModal } from '../components/modals/CalendarReviewModal';
 import { TermNotice } from '../components/TermNotice';
@@ -54,6 +55,7 @@ export const CalendarScreen: React.FC = () => {
     updateCalendarEntry,
     deleteCalendarEntry,
     importCalendarEntries,
+    studentCohort,
   } = useMobileSchedule();
   const { colors } = useTheme();
 
@@ -226,7 +228,11 @@ export const CalendarScreen: React.FC = () => {
           const isSelected = iso === selectedDate;
           const isToday = iso === getTodayIsoString();
 
-          const calEntry = calendar.entries.find(e => calendarEntryAppliesToDate(e, iso));
+          // Only the student's own events colour the day: a first-years'
+          // vacation is not shown as a break for everyone.
+          const calEntry = calendar.entries.find(
+            e => calendarEntryAppliesToDate(e, iso) && entryAppliesToStudent(e, studentCohort)
+          );
           const hasOverride = overrides.some(o => o.date === iso);
           const isHoliday = calEntry?.type === 'holiday' || calEntry?.type === 'vacation';
           const isSpecial = calEntry?.type === 'special_timetable';
@@ -298,7 +304,7 @@ export const CalendarScreen: React.FC = () => {
       {/* Selected Date Schedule Section */}
       <View style={styles.selectedSection}>
         <View style={styles.selectedHeader}>
-          <View style={{ flex: 1 }}>
+          <View>
             <Text style={[styles.selectedTitle, { color: colors.text }]}>
               {formatDatePretty(selectedDate)}
             </Text>
@@ -346,13 +352,27 @@ export const CalendarScreen: React.FC = () => {
         {/* Selected Date Calendar Events */}
         {selectedDateEvents.length > 0 && (
           <View style={styles.eventsContainer}>
-            {selectedDateEvents.map(evt => (
+            {selectedDateEvents.map(evt => {
+              // Events for other groups stay listed (the student may still
+              // want to know), but dimmed and marked, and they do not change
+              // the schedule.
+              const forOthers = !entryAppliesToStudent(evt, studentCohort);
+              return (
               <View
                 key={evt.id}
-                style={[styles.eventBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                style={[
+                  styles.eventBadge,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                  forOthers && { opacity: 0.6 },
+                ]}
               >
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.eventTitleText, { color: colors.text }]}>{evt.title}</Text>
+                  {forOthers && (
+                    <Text style={[styles.eventTypeSubtitle, { color: colors.textSecondary, fontStyle: 'italic' }]}>
+                      Not for Semester {studentCohort.semester} — your schedule is unchanged
+                    </Text>
+                  )}
                   <Text style={[styles.eventTypeSubtitle, { color: colors.textSecondary }]}>
                     {evt.type === 'special_timetable'
                       ? `Special Order: Runs ${evt.timetableSourceDay || 'Altered'} Schedule`
@@ -370,7 +390,8 @@ export const CalendarScreen: React.FC = () => {
                   <Trash2 size={15} color={colors.danger} />
                 </TouchableOpacity>
               </View>
-            ))}
+              );
+            })}
           </View>
         )}
 
@@ -461,6 +482,7 @@ export const CalendarScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowReviewModal(false)}
         hasExistingEntries={calendar.entries.length > 0}
+        student={studentCohort}
         onConfirm={async (newEntries, mode, teachingPeriod) => {
           await importCalendarEntries(newEntries, mode, teachingPeriod);
           setShowReviewModal(false);
@@ -612,10 +634,10 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 32,
   },
+  // Date on its own line, actions below: side by side, the date wrapped onto
+  // three lines next to the buttons on 360–390px phones.
   selectedHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
     marginBottom: 12,
   },
   selectedTitle: {
@@ -628,6 +650,7 @@ const styles = StyleSheet.create({
   },
   actionBtnRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
   },

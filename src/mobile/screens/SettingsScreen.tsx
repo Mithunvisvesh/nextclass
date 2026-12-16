@@ -7,9 +7,11 @@ import {
   TextInput,
   StyleSheet,
   Alert,
-  Modal,
   Platform,
 } from 'react-native';
+import { withPrefix } from '../profileOptions';
+import { buildSimulatorPresets } from '../../core/simPresets';
+import { FrameModal } from '../components/common/FrameModal';
 import { useMobileSchedule } from '../../context/MobileScheduleContext';
 import { useTheme } from '../../theme/theme';
 import { ProfileModal } from '../components/modals/ProfileModal';
@@ -47,7 +49,12 @@ export const SettingsScreen: React.FC = () => {
     importBackupJson,
     clearActiveData,
     setActiveTab,
+    getSchedule,
   } = useMobileSchedule();
+
+  // Starts from the real date, not a simulated one, so the list stays put
+  // while the student tries presets.
+  const simPresets = buildSimulatorPresets(getTodayIsoString(), getSchedule);
   const { colors } = useTheme();
 
   const [profileModalVisible, setProfileModalVisible] = useState(false);
@@ -135,20 +142,19 @@ export const SettingsScreen: React.FC = () => {
           <Text style={[styles.profileName, { color: colors.text }]}>
             {profile.name || 'Student'}
           </Text>
-          <Text style={[styles.profileMeta, { color: colors.textSecondary }]}>
-            {profile.course || profile.department || 'Engineering'}
-          </Text>
+          {!!(profile.course || profile.department) && (
+            <Text style={[styles.profileMeta, { color: colors.textSecondary }]}>
+              {profile.course || profile.department}
+            </Text>
+          )}
           <View style={styles.semSecRow}>
-            <View style={[styles.semSecBadge, { backgroundColor: colors.surfaceVariant }]}>
-              <Text style={[styles.semSecText, { color: colors.primary }]}>
-                Semester {profile.semester || '5'}
-              </Text>
-            </View>
-            <View style={[styles.semSecBadge, { backgroundColor: colors.surfaceVariant }]}>
-              <Text style={[styles.semSecText, { color: colors.primary }]}>
-                Section {profile.section || 'C'}
-              </Text>
-            </View>
+            {[withPrefix('Semester', profile.semester), withPrefix('Section', profile.section)]
+              .filter(Boolean)
+              .map(text => (
+                <View key={text} style={[styles.semSecBadge, { backgroundColor: colors.surfaceVariant }]}>
+                  <Text style={[styles.semSecText, { color: colors.primary }]}>{text}</Text>
+                </View>
+              ))}
           </View>
         </View>
 
@@ -247,7 +253,7 @@ export const SettingsScreen: React.FC = () => {
                 setSimDateInput(v);
                 setSimErrors(prev => ({ ...prev, simDate: undefined }));
               }}
-              placeholder="2026-09-17"
+              placeholder={getTodayIsoString()}
               placeholderTextColor={colors.textTertiary}
             />
             {simErrors.simDate ? (
@@ -275,55 +281,31 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Quick Presets */}
+        {/* Quick Presets, from the student's own schedule */}
         <Text style={[styles.inputLabel, { color: colors.textSecondary, marginTop: 10 }]}>
-          Quick Presets (CSE-C Schedule):
+          Quick presets from your timetable:
         </Text>
-        <View style={styles.presetWrap}>
-          <TouchableOpacity
-            style={[styles.presetBtn, { backgroundColor: colors.surfaceVariant }]}
-            onPress={() => {
-              setSimDateInput('2026-09-15'); // Tuesday
-              setSimTimeInput('08:30'); // Lab active
-              setSimulatedDateTime('2026-09-15', '08:30');
-            }}
-          >
-            <Text style={[styles.presetText, { color: colors.text }]}>Tue 08:30 (Networks Lab)</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.presetBtn, { backgroundColor: colors.surfaceVariant }]}
-            onPress={() => {
-              setSimDateInput('2026-09-14'); // Monday
-              setSimTimeInput('10:45'); // Tea break
-              setSimulatedDateTime('2026-09-14', '10:45');
-            }}
-          >
-            <Text style={[styles.presetText, { color: colors.text }]}>Mon 10:45 (Tea Break)</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.presetBtn, { backgroundColor: colors.surfaceVariant }]}
-            onPress={() => {
-              setSimDateInput('2026-09-16'); // Wednesday
-              setSimTimeInput('13:00'); // Lunch break
-              setSimulatedDateTime('2026-09-16', '13:00');
-            }}
-          >
-            <Text style={[styles.presetText, { color: colors.text }]}>Wed 13:00 (Lunch)</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.presetBtn, { backgroundColor: colors.surfaceVariant }]}
-            onPress={() => {
-              setSimDateInput('2026-09-18'); // Friday
-              setSimTimeInput('16:45'); // After classes
-              setSimulatedDateTime('2026-09-18', '16:45');
-            }}
-          >
-            <Text style={[styles.presetText, { color: colors.text }]}>Fri 16:45 (All Done)</Text>
-          </TouchableOpacity>
-        </View>
+        {simPresets.length === 0 ? (
+          <Text style={[styles.simInactiveText, { color: colors.textTertiary }]}>
+            No classes in the next two weeks. Add your timetable to get presets.
+          </Text>
+        ) : (
+          <View style={styles.presetWrap}>
+            {simPresets.map(p => (
+              <TouchableOpacity
+                key={`${p.date}-${p.time}`}
+                style={[styles.presetBtn, { backgroundColor: colors.surfaceVariant }]}
+                onPress={() => {
+                  setSimDateInput(p.date);
+                  setSimTimeInput(p.time);
+                  setSimulatedDateTime(p.date, p.time);
+                }}
+              >
+                <Text style={[styles.presetText, { color: colors.text }]}>{p.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         <TouchableOpacity
           style={[styles.primaryBtn, { backgroundColor: colors.primary, marginTop: 12 }]}
@@ -390,7 +372,7 @@ export const SettingsScreen: React.FC = () => {
       />
 
       {/* JSON Import/Export Modal */}
-      <Modal visible={jsonModalVisible} animationType="slide" transparent onRequestClose={() => setJsonModalVisible(false)}>
+      <FrameModal visible={jsonModalVisible} animationType="slide" transparent onRequestClose={() => setJsonModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, { backgroundColor: colors.surface }]}>
             <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
@@ -447,7 +429,7 @@ export const SettingsScreen: React.FC = () => {
             </View>
           </View>
         </View>
-      </Modal>
+      </FrameModal>
     </ScrollView>
   );
 };

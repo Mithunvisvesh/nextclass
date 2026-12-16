@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal,
   View,
   Text,
   TextInput,
@@ -11,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { FrameModal } from '../common/FrameModal';
 import { CalendarEntry, CalendarEntryType } from '../../../types/calendar';
 import { DayOfWeek } from '../../../types/timetable';
 import { useTheme } from '../../../theme/theme';
@@ -114,7 +114,7 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <FrameModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.modalOverlay}
@@ -301,7 +301,7 @@ export const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </FrameModal>
   );
 };
 

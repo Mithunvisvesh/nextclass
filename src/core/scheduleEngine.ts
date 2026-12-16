@@ -7,6 +7,7 @@ import {
   parseTimeToMinutes, 
   getCurrentTimeIso 
 } from './timeUtils';
+import { StudentCohort, entryAppliesToStudent } from './cohort';
 
 /**
  * True when a calendar entry is in effect on `date`.
@@ -44,7 +45,10 @@ export function getScheduleForDate(
   timetable: WeeklyTimetable,
   calendar: AcademicCalendar,
   overrides: DateOverride[] = [],
-  currentTime?: string
+  currentTime?: string,
+  /** The student's semester / UG-PG. Calendar entries for other groups
+   *  (e.g. "vacation for First Years") are then ignored. */
+  student?: StudentCohort | null
 ): DailySchedule {
   const actualDayOfWeek = getDayOfWeek(date);
   const effectiveTime = currentTime || getCurrentTimeIso();
@@ -54,7 +58,10 @@ export function getScheduleForDate(
   const currentMinutes = Number.isFinite(parsedCurrent) ? parsedCurrent : 0;
 
   // 1. Inspect Academic Calendar for this date
-  const calendarEntries = calendar?.entries?.filter(e => calendarEntryAppliesToDate(e, date)) || [];
+  const calendarEntries =
+    calendar?.entries?.filter(
+      e => calendarEntryAppliesToDate(e, date) && entryAppliesToStudent(e, student)
+    ) || [];
   
   const holidayEntry = calendarEntries.find(e => e.type === 'holiday');
   const vacationEntry = calendarEntries.find(e => e.type === 'vacation');

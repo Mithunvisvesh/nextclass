@@ -32,7 +32,7 @@ export const EMPTY_PROFILE: UserProfile = {
   department: '',
   semester: '',
   section: '',
-  academicYear: '2026–27',
+  academicYear: '',
   createdAt: new Date().toISOString()
 };
 

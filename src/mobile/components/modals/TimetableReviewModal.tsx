@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   TouchableOpacity,
@@ -9,6 +8,7 @@ import {
   Alert,
   SafeAreaView,
 } from 'react-native';
+import { FrameModal } from '../common/FrameModal';
 import { useTheme } from '../../../theme/theme';
 import { TimetableClass, DayOfWeek, ClassType } from '../../../types/timetable';
 import { ParsedTimetableResult } from '../../../services/pdf/timetableParser';
@@ -97,7 +97,7 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
   const days: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <FrameModal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
@@ -244,7 +244,7 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
         </View>
 
         {/* Conflict / Data Safety Prompt Modal */}
-        <Modal visible={saveModePrompt} transparent animationType="fade" onRequestClose={() => setSaveModePrompt(false)}>
+        <FrameModal visible={saveModePrompt} transparent animationType="fade" onRequestClose={() => setSaveModePrompt(false)}>
           <View style={styles.promptOverlay}>
             <View style={[styles.promptCard, { backgroundColor: colors.surface }]}>
               <View style={styles.promptHeader}>
@@ -288,9 +288,9 @@ export const TimetableReviewModal: React.FC<TimetableReviewModalProps> = ({
               </TouchableOpacity>
             </View>
           </View>
-        </Modal>
+        </FrameModal>
       </SafeAreaView>
-    </Modal>
+    </FrameModal>
   );
 };
 

@@ -51,6 +51,7 @@ export const TodayScreen: React.FC = () => {
     calendar,
     importTimetableClasses,
     importCalendarEntries,
+    studentCohort,
   } = useMobileSchedule();
   const { colors } = useTheme();
 
@@ -516,6 +517,7 @@ export const TodayScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowCalendarReview(false)}
         hasExistingEntries={calendar.entries.length > 0}
+        student={studentCohort}
         onConfirm={async (newEntries, mode, teachingPeriod) => {
           await importCalendarEntries(newEntries, mode, teachingPeriod);
           setShowCalendarReview(false);
@@ -534,14 +536,18 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 24,
   },
+  // Wraps: on narrow phones the "N changes active" badge drops below the date
+  // instead of squeezing it onto two lines ("Wednesday, Dec / 16, 2026").
   dateHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 12,
   },
   dateTitleWrap: {
-    flex: 1,
+    flexGrow: 1,
   },
   dateTitle: {
     fontSize: 22,

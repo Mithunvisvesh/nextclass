@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal,
   View,
   Text,
   TextInput,
@@ -10,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { FrameModal } from '../common/FrameModal';
 import { DateOverride, OverrideType } from '../../../types/override';
 import { DayOfWeek, TimetableClass } from '../../../types/timetable';
 import { useMobileSchedule } from '../../../context/MobileScheduleContext';
@@ -186,7 +186,7 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <FrameModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.modalOverlay}
@@ -566,7 +566,7 @@ export const ChangeModal: React.FC<ChangeModalProps> = ({
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </FrameModal>
   );
 };
 

@@ -17,6 +17,7 @@ import { getTodayIsoString, addDays, resolveEffectiveNow } from '../core/timeUti
 import { resolveImportBatch, resolveCalendarImportBatch } from '../core/importConflicts';
 import { createDataStore, DataStore } from '../core/dataStore';
 import { applyElectiveChoice } from '../core/electives';
+import { studentCohortFromProfile, StudentCohort } from '../core/cohort';
 
 export type MobileTab = 'today' | 'tomorrow' | 'timetable' | 'calendar' | 'changes' | 'settings';
 
@@ -37,6 +38,8 @@ interface MobileScheduleContextType {
 
   // The student's own data
   profile: UserProfile;
+  /** Semester and UG/PG read from the profile; decides which calendar events apply. */
+  studentCohort: StudentCohort;
   timetable: WeeklyTimetable;
   calendar: AcademicCalendar;
   overrides: DateOverride[];
@@ -176,6 +179,13 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
 
   const effectiveTomorrow = useMemo(() => addDays(effectiveToday, 1), [effectiveToday]);
 
+  // Which group the student is in, so calendar events for other groups
+  // ("vacation for First Years") are not applied to them.
+  const studentCohort = useMemo(
+    () => studentCohortFromProfile(activeDataset.profile),
+    [activeDataset.profile]
+  );
+
   const getSchedule = (date: string): DailySchedule => {
     const timeForDate = date === effectiveToday ? effectiveTime : '08:00';
     return getScheduleForDate(
@@ -183,7 +193,8 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       activeDataset.timetable,
       activeDataset.calendar,
       activeDataset.overrides,
-      timeForDate
+      timeForDate,
+      studentCohort
     );
   };
 
@@ -193,10 +204,11 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       activeDataset.timetable,
       activeDataset.calendar,
       activeDataset.overrides,
-      effectiveTime
+      effectiveTime,
+      studentCohort
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveToday, activeDataset, effectiveTime, tick]);
+  }, [effectiveToday, activeDataset, effectiveTime, tick, studentCohort]);
 
   const tomorrowSchedule = useMemo(() => {
     return getScheduleForDate(
@@ -204,9 +216,10 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
       activeDataset.timetable,
       activeDataset.calendar,
       activeDataset.overrides,
-      '08:00'
+      '08:00',
+      studentCohort
     );
-  }, [effectiveTomorrow, activeDataset]);
+  }, [effectiveTomorrow, activeDataset, studentCohort]);
 
   // Mode operations
   const completeOnboarding = async (initialProfile?: Partial<UserProfile>) => {
@@ -392,6 +405,7 @@ export const MobileScheduleProvider: React.FC<{ children: React.ReactNode }> = (
         activeTab,
         setActiveTab,
         profile: activeDataset.profile,
+        studentCohort,
         timetable: activeDataset.timetable,
         calendar: activeDataset.calendar,
         overrides: activeDataset.overrides,

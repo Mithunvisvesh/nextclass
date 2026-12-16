@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal,
   View,
   Text,
   TextInput,
@@ -11,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { FrameModal } from '../common/FrameModal';
 import { DayOfWeek, TimetableClass, ClassType } from '../../../types/timetable';
 import { useTheme } from '../../../theme/theme';
 import { X, Check, Trash2, Clock, MapPin, User, BookOpen } from 'lucide-react-native';
@@ -142,7 +142,7 @@ export const ClassModal: React.FC<ClassModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <FrameModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.modalOverlay}
@@ -344,7 +344,7 @@ export const ClassModal: React.FC<ClassModalProps> = ({
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </FrameModal>
   );
 };
 

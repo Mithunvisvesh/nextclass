@@ -25,47 +25,16 @@ import {
 import { DropdownSelect, DropdownOption } from '../components/common/DropdownSelect';
 import { pickAndParseTimetable, pickAndParseCalendar } from '../../services/pdf/fileImportService';
 import { TimetableReviewModal } from '../components/modals/TimetableReviewModal';
+import { studentCohortFromProfile } from '../../core/cohort';
+import {
+  DEPARTMENT_OPTIONS,
+  SEMESTER_OPTIONS,
+  SECTION_OPTIONS,
+  academicYearOptions,
+  } from '../profileOptions';
 import { CalendarReviewModal } from '../components/modals/CalendarReviewModal';
 import { ParsedTimetableResult } from '../../services/pdf/timetableParser';
 import { ParsedCalendarResult } from '../../services/pdf/calendarParser';
-
-const DEPARTMENT_OPTIONS: DropdownOption[] = [
-  { label: 'Computer Science & Engineering', value: 'Computer Science & Engineering', description: 'CSE' },
-  { label: 'Electronics & Communication', value: 'Electronics & Communication', description: 'ECE' },
-  { label: 'Mechanical Engineering', value: 'Mechanical Engineering', description: 'ME' },
-  { label: 'Civil Engineering', value: 'Civil Engineering', description: 'CE' },
-  { label: 'Information Technology', value: 'Information Technology', description: 'IT' },
-  { label: 'Artificial Intelligence & Data Science', value: 'Artificial Intelligence & Data Science', description: 'AI & DS' },
-  { label: 'Electrical & Electronics', value: 'Electrical & Electronics', description: 'EEE' },
-  { label: 'General / Other Sciences', value: 'General / Other Sciences' },
-];
-
-const SEMESTER_OPTIONS: DropdownOption[] = [
-  { label: 'Semester 1', value: 'Semester 1' },
-  { label: 'Semester 2', value: 'Semester 2' },
-  { label: 'Semester 3', value: 'Semester 3' },
-  { label: 'Semester 4', value: 'Semester 4' },
-  { label: 'Semester 5', value: 'Semester 5' },
-  { label: 'Semester 6', value: 'Semester 6' },
-  { label: 'Semester 7', value: 'Semester 7' },
-  { label: 'Semester 8', value: 'Semester 8' },
-];
-
-const SECTION_OPTIONS: DropdownOption[] = [
-  { label: 'Section A', value: 'Section A' },
-  { label: 'Section B', value: 'Section B' },
-  { label: 'Section C', value: 'Section C' },
-  { label: 'Section D', value: 'Section D' },
-  { label: 'Section E', value: 'Section E' },
-  { label: 'Section F', value: 'Section F' },
-];
-
-const ACADEMIC_YEAR_OPTIONS: DropdownOption[] = [
-  { label: '2026–27 (Odd Semester)', value: '2026–27' },
-  { label: '2026–27 (Even Semester)', value: '2026–27 Even' },
-  { label: '2025–26', value: '2025–26' },
-  { label: '2027–28', value: '2027–28' },
-];
 
 export const OnboardingScreen: React.FC = () => {
   const {
@@ -76,10 +45,11 @@ export const OnboardingScreen: React.FC = () => {
   const { colors } = useTheme();
 
   const [name, setName] = useState('');
-  const [department, setDepartment] = useState('Computer Science & Engineering');
-  const [semester, setSemester] = useState('Semester 5');
-  const [section, setSection] = useState('Section C');
-  const [academicYear, setAcademicYear] = useState('2026–27');
+  // Empty until the student picks: no college's values are assumed.
+  const [department, setDepartment] = useState('');
+  const [semester, setSemester] = useState('');
+  const [section, setSection] = useState('');
+  const [academicYear, setAcademicYear] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
@@ -229,7 +199,7 @@ export const OnboardingScreen: React.FC = () => {
             label="Academic Year"
             value={academicYear}
             placeholder="Select Academic Year"
-            options={ACADEMIC_YEAR_OPTIONS}
+            options={academicYearOptions()}
             onSelect={setAcademicYear}
           />
         </View>
@@ -329,6 +299,7 @@ export const OnboardingScreen: React.FC = () => {
         parsedResult={calendarResult}
         onClose={() => setShowCalendarReview(false)}
         hasExistingEntries={false}
+        student={studentCohortFromProfile({ semester, course: department, department })}
         onConfirm={async (entries, _mode, teachingPeriod) => {
           await completeOnboarding(getProfilePayload());
           await importCalendarEntries(entries, 'replace', teachingPeriod);

@@ -13,12 +13,12 @@ const STORAGE_KEYS = {
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  institutionName: 'Amrita Vishwa Vidyapeetham',
-  programName: 'B.Tech Computer Science & Engineering',
-  semesterName: 'Semester 5',
-  sectionName: 'Section C',
-  isSimulationActive: false,
-  simulatedDateTime: '2026-09-16T09:15:00'
+  // Empty until the student fills them in (desktop view settings).
+  institutionName: '',
+  programName: '',
+  semesterName: '',
+  sectionName: '',
+  isSimulationActive: false
 };
 
 // Fresh empty data. The desktop view used to seed (and fall back to) a

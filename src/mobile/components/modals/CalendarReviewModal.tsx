@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   TouchableOpacity,
@@ -10,10 +9,12 @@ import {
   SafeAreaView,
   TextInput,
 } from 'react-native';
+import { FrameModal } from '../common/FrameModal';
 import { useTheme } from '../../../theme/theme';
 import { CalendarEntry, CalendarEntryType, TeachingPeriod } from '../../../types/calendar';
 import { ParsedCalendarResult, suggestTeachingPeriod } from '../../../services/pdf/calendarParser';
 import { isValidIsoDateString } from '../../../core/timeUtils';
+import { StudentCohort, entryAppliesToStudent } from '../../../core/cohort';
 import {
   Check,
   X,
@@ -37,6 +38,9 @@ interface CalendarReviewModalProps {
     teachingPeriod?: TeachingPeriod
   ) => Promise<void>;
   hasExistingEntries: boolean;
+  /** The student's group, to pick their own first/last day of classes when
+   *  the calendar lists one per group. */
+  student?: StudentCohort | null;
 }
 
 export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
@@ -45,6 +49,7 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
   onClose,
   onConfirm,
   hasExistingEntries,
+  student,
 }) => {
   const { colors } = useTheme();
 
@@ -63,11 +68,15 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
     if (parsedResult) {
       setEntries(parsedResult.entries);
       setEndDrafts(parsedResult.entries.map(e => e.endDate || ''));
-      // Pre-select only when the calendar is unambiguous.
-      const s = suggestTeachingPeriod(parsedResult.entries);
+      // Pre-select only when the calendar is unambiguous for this student:
+      // "Last Instruction Day for UG-S1" is ignored for a 5th-semester student.
+      const s = suggestTeachingPeriod(
+        parsedResult.entries.filter(e => entryAppliesToStudent(e, student))
+      );
       setTermStart(s.startCandidates.length === 1 ? s.startCandidates[0].date : undefined);
       setTermEnd(s.endCandidates.length === 1 ? s.endCandidates[0].date : undefined);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parsedResult]);
 
   if (!parsedResult) return null;
@@ -181,7 +190,7 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <FrameModal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
@@ -337,7 +346,7 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
         </View>
 
         {/* Data Safety Modal */}
-        <Modal visible={saveModePrompt} transparent animationType="fade" onRequestClose={() => setSaveModePrompt(false)}>
+        <FrameModal visible={saveModePrompt} transparent animationType="fade" onRequestClose={() => setSaveModePrompt(false)}>
           <View style={styles.promptOverlay}>
             <View style={[styles.promptCard, { backgroundColor: colors.surface }]}>
               <View style={styles.promptHeader}>
@@ -374,9 +383,9 @@ export const CalendarReviewModal: React.FC<CalendarReviewModalProps> = ({
               </TouchableOpacity>
             </View>
           </View>
-        </Modal>
+        </FrameModal>
       </SafeAreaView>
-    </Modal>
+    </FrameModal>
   );
 };
 

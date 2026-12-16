@@ -3,11 +3,11 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Modal,
   ScrollView,
   StyleSheet,
   SafeAreaView,
 } from 'react-native';
+import { FrameModal } from './FrameModal';
 import { useTheme } from '../../../theme/theme';
 import { ChevronDown, Check, X } from 'lucide-react-native';
 
@@ -73,7 +73,7 @@ export const DropdownSelect: React.FC<DropdownSelectProps> = ({
         <ChevronDown size={18} color={colors.textSecondary} />
       </TouchableOpacity>
 
-      <Modal
+      <FrameModal
         visible={modalVisible}
         transparent
         animationType="fade"
@@ -128,7 +128,7 @@ export const DropdownSelect: React.FC<DropdownSelectProps> = ({
             </ScrollView>
           </View>
         </SafeAreaView>
-      </Modal>
+      </FrameModal>
     </View>
   );
 };

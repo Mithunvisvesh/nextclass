@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal,
   View,
   Text,
   TextInput,
@@ -10,10 +9,19 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { FrameModal } from '../common/FrameModal';
 import { UserProfile } from '../../../storage/mobileStorage';
 import { useTheme } from '../../../theme/theme';
 import { X, Check, User, ShieldCheck } from 'lucide-react-native';
 import { DropdownSelect, DropdownOption } from '../common/DropdownSelect';
+import {
+  DEPARTMENT_OPTIONS,
+  SEMESTER_OPTIONS,
+  SECTION_OPTIONS,
+  academicYearOptions,
+  withSavedValue,
+  withPrefix,
+} from '../../profileOptions';
 
 interface ProfileModalProps {
   visible: boolean;
@@ -21,44 +29,6 @@ interface ProfileModalProps {
   onSave: (profile: Partial<UserProfile>) => Promise<void>;
   initialProfile: UserProfile;
 }
-
-const DEPARTMENT_OPTIONS: DropdownOption[] = [
-  { label: 'Computer Science & Engineering', value: 'Computer Science & Engineering', description: 'CSE' },
-  { label: 'Electronics & Communication', value: 'Electronics & Communication', description: 'ECE' },
-  { label: 'Mechanical Engineering', value: 'Mechanical Engineering', description: 'ME' },
-  { label: 'Civil Engineering', value: 'Civil Engineering', description: 'CE' },
-  { label: 'Information Technology', value: 'Information Technology', description: 'IT' },
-  { label: 'Artificial Intelligence & Data Science', value: 'Artificial Intelligence & Data Science', description: 'AI & DS' },
-  { label: 'Electrical & Electronics', value: 'Electrical & Electronics', description: 'EEE' },
-  { label: 'General / Other Sciences', value: 'General / Other Sciences' },
-];
-
-const SEMESTER_OPTIONS: DropdownOption[] = [
-  { label: 'Semester 1', value: 'Semester 1' },
-  { label: 'Semester 2', value: 'Semester 2' },
-  { label: 'Semester 3', value: 'Semester 3' },
-  { label: 'Semester 4', value: 'Semester 4' },
-  { label: 'Semester 5', value: 'Semester 5' },
-  { label: 'Semester 6', value: 'Semester 6' },
-  { label: 'Semester 7', value: 'Semester 7' },
-  { label: 'Semester 8', value: 'Semester 8' },
-];
-
-const SECTION_OPTIONS: DropdownOption[] = [
-  { label: 'Section A', value: 'Section A' },
-  { label: 'Section B', value: 'Section B' },
-  { label: 'Section C', value: 'Section C' },
-  { label: 'Section D', value: 'Section D' },
-  { label: 'Section E', value: 'Section E' },
-  { label: 'Section F', value: 'Section F' },
-];
-
-const ACADEMIC_YEAR_OPTIONS: DropdownOption[] = [
-  { label: '2026–27 (Odd Semester)', value: '2026–27' },
-  { label: '2026–27 (Even Semester)', value: '2026–27 Even' },
-  { label: '2025–26', value: '2025–26' },
-  { label: '2027–28', value: '2027–28' },
-];
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   visible,
@@ -70,36 +40,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const [name, setName] = useState(initialProfile.name || '');
   const [department, setDepartment] = useState(
-    initialProfile.department || initialProfile.course || 'Computer Science & Engineering'
+    initialProfile.department || initialProfile.course || ''
   );
-  const [semester, setSemester] = useState(
-    initialProfile.semester?.startsWith('Semester')
-      ? initialProfile.semester
-      : `Semester ${initialProfile.semester || '5'}`
-  );
-  const [section, setSection] = useState(
-    initialProfile.section?.startsWith('Section')
-      ? initialProfile.section
-      : `Section ${initialProfile.section || 'C'}`
-  );
-  const [academicYear, setAcademicYear] = useState(initialProfile.academicYear || '2026–27');
+  const [semester, setSemester] = useState(withPrefix('Semester', initialProfile.semester));
+  const [section, setSection] = useState(withPrefix('Section', initialProfile.section));
+  const [academicYear, setAcademicYear] = useState(initialProfile.academicYear || '');
 
   useEffect(() => {
     setName(initialProfile.name || '');
     setDepartment(
-      initialProfile.department || initialProfile.course || 'Computer Science & Engineering'
+      initialProfile.department || initialProfile.course || ''
     );
-    setSemester(
-      initialProfile.semester?.startsWith('Semester')
-        ? initialProfile.semester
-        : `Semester ${initialProfile.semester || '5'}`
-    );
-    setSection(
-      initialProfile.section?.startsWith('Section')
-        ? initialProfile.section
-        : `Section ${initialProfile.section || 'C'}`
-    );
-    setAcademicYear(initialProfile.academicYear || '2026–27');
+    setSemester(withPrefix('Semester', initialProfile.semester));
+    setSection(withPrefix('Section', initialProfile.section));
+    setAcademicYear(initialProfile.academicYear || '');
   }, [initialProfile, visible]);
 
   const handleSave = async () => {
@@ -115,7 +69,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <FrameModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.overlay}
@@ -162,7 +116,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               label="Department"
               value={department}
               placeholder="Select Department"
-              options={DEPARTMENT_OPTIONS}
+              options={withSavedValue(DEPARTMENT_OPTIONS, department)}
               onSelect={setDepartment}
             />
 
@@ -172,7 +126,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   label="Semester"
                   value={semester}
                   placeholder="Select Semester"
-                  options={SEMESTER_OPTIONS}
+                  options={withSavedValue(SEMESTER_OPTIONS, semester)}
                   onSelect={setSemester}
                 />
               </View>
@@ -181,7 +135,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   label="Section"
                   value={section}
                   placeholder="Select Section"
-                  options={SECTION_OPTIONS}
+                  options={withSavedValue(SECTION_OPTIONS, section)}
                   onSelect={setSection}
                 />
               </View>
@@ -191,7 +145,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               label="Academic Year"
               value={academicYear}
               placeholder="Select Academic Year"
-              options={ACADEMIC_YEAR_OPTIONS}
+              options={withSavedValue(academicYearOptions(), academicYear)}
               onSelect={setAcademicYear}
             />
           </ScrollView>
@@ -207,7 +161,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </FrameModal>
   );
 };
 
