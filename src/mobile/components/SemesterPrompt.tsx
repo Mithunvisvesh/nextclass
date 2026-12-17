@@ -3,18 +3,52 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { GraduationCap } from 'lucide-react-native';
 import { useMobileSchedule } from '../../context/MobileScheduleContext';
 import { useTheme } from '../../theme/theme';
-import { calendarNamesGroups } from '../../core/cohort';
+import { calendarNamesGroups, semesterNotInCalendar } from '../../core/cohort';
 import { SEMESTER_OPTIONS } from '../profileOptions';
 
 /**
- * Asks for the student's semester when it matters: the calendar has events
- * for some groups only ("vacation for First Years") and the profile has no
- * semester, so those events can't be applied. One tap saves it.
+ * Asks for the student's semester when it matters, one tap to save:
+ * - the calendar has events for some groups only ("vacation for First
+ *   Years") and the profile has no semester, so those can't be applied;
+ * - the profile's semester is not one the calendar is written for (Semester 6
+ *   with an odd-semester calendar), so its term dates aren't the student's.
  * Renders nothing otherwise.
  */
 export const SemesterPrompt: React.FC = () => {
   const { calendar, studentCohort, saveProfile } = useMobileSchedule();
   const { colors } = useTheme();
+
+  const covered = semesterNotInCalendar(calendar.entries, studentCohort);
+  if (covered) {
+    const list = covered.join(', ');
+    return (
+      <View style={[styles.card, { backgroundColor: colors.tones.amber.bg, borderColor: colors.tones.amber.border }]}>
+        <View style={styles.titleRow}>
+          <GraduationCap size={18} color={colors.tones.amber.accent} />
+          <Text style={[styles.title, { color: colors.tones.amber.text }]}>
+            This calendar isn't for Semester {studentCohort.semester}
+          </Text>
+        </View>
+        <Text style={[styles.body, { color: colors.tones.amber.text }]}>
+          It's written for semesters {list}, so its term dates aren't yours and your classes may show on the
+          wrong days. Pick your semester if it's one of these, or import the calendar for your term.
+        </Text>
+        <View style={styles.chips}>
+          {covered.map(n => (
+            <TouchableOpacity
+              key={n}
+              accessibilityRole="button"
+              accessibilityLabel={`Semester ${n}`}
+              style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.tones.amber.border }]}
+              onPress={() => saveProfile({ semester: `Semester ${n}` })}
+            >
+              <Text style={[styles.chipText, { color: colors.text }]}>{n}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    );
+  }
 
   if (studentCohort.semester !== null) return null;
   if (!calendarNamesGroups(calendar.entries)) return null;

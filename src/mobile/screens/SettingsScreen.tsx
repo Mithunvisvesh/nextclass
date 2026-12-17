@@ -51,6 +51,7 @@ export const SettingsScreen: React.FC = () => {
     clearActiveData,
     setActiveTab,
     getSchedule,
+    timetable,
   } = useMobileSchedule();
 
   // Starts from the real date, not a simulated one, so the list stays put
@@ -307,7 +308,9 @@ export const SettingsScreen: React.FC = () => {
         </Text>
         {simPresets.length === 0 ? (
           <Text style={[styles.simInactiveText, { color: colors.textTertiary }]}>
-            No classes in the next two weeks. Add your timetable to get presets.
+            {timetable.classes.length === 0
+              ? 'Add your timetable to get presets.'
+              : 'No classes in the next two weeks (holidays, vacation or outside your teaching period). Enter a date above instead.'}
           </Text>
         ) : (
           <View style={styles.presetWrap}>

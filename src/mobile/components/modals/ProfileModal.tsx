@@ -18,6 +18,7 @@ import {
   SEMESTER_OPTIONS,
   SECTION_OPTIONS,
   academicYearOptions,
+  semesterTermMismatch,
   withSavedValue,
   withPrefix,
 } from '../../profileOptions';
@@ -149,6 +150,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               options={withSavedValue(academicYearOptions(), academicYear)}
               onSelect={setAcademicYear}
             />
+            {semesterTermMismatch(semester, academicYear) && (
+              <Text style={{ color: colors.warning, fontSize: 12, marginTop: 6 }}>
+                {semesterTermMismatch(semester, academicYear)}
+              </Text>
+            )}
           </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: colors.border }]}>

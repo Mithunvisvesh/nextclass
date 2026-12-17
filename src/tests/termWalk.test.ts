@@ -5,7 +5,8 @@ import { parseAcademicCalendar, findNextTermStart } from '../services/pdf/calend
 import { parseTimetable } from '../services/pdf/timetableParser';
 import { getScheduleForDate } from '../core/scheduleEngine';
 import { addDays } from '../core/timeUtils';
-import { StudentCohort } from '../core/cohort';
+import { StudentCohort, calendarSemesters, semesterNotInCalendar } from '../core/cohort';
+import { semesterTermMismatch } from '../mobile/profileOptions';
 import { teachingPeriodFromCalendar, closeOpenVacations } from '../core/term';
 import { validateCalendar } from '../core/validator';
 import { AcademicCalendar } from '../types/calendar';
@@ -126,5 +127,37 @@ describe('whole term from the reference calendar', () => {
     expect(out[0]).toBe(rows[0]);
     expect(out[1]).toBe(rows[1]);
     expect(out[2].endDate).toBe('2027-01-03');
+  });
+});
+
+describe('a semester the calendar is not written for (found on a real phone)', () => {
+  it('reads which semesters the odd-semester calendar is for', () => {
+    expect(calendarSemesters(calendar.entries)).toEqual([1, 3, 5, 7]);
+  });
+
+  it('flags Semester 6 against it, not 5 or 1', () => {
+    expect(semesterNotInCalendar(calendar.entries, { semester: 6, level: null })).toEqual([1, 3, 5, 7]);
+    expect(semesterNotInCalendar(calendar.entries, S5)).toBeNull();
+    expect(semesterNotInCalendar(calendar.entries, S1)).toBeNull();
+    expect(semesterNotInCalendar(calendar.entries, { semester: null, level: null })).toBeNull();
+  });
+
+  it('Semester 6 gets no term dates from it', () => {
+    expect(teachingPeriodFromCalendar(calendar.entries, { semester: 6, level: null })).toBeUndefined();
+  });
+
+  it('names nothing for a calendar without numbered groups', () => {
+    expect(calendarSemesters([{ title: 'Holiday' }, { title: 'Vacation for First Years' }])).toBeNull();
+  });
+});
+
+describe('semester vs the half of the academic year', () => {
+  it('notes an even semester in the odd half and the reverse', () => {
+    expect(semesterTermMismatch('Semester 6', '2026–27')).toContain('even half');
+    expect(semesterTermMismatch('Semester 5', '2026–27 Even')).toContain('odd half');
+    expect(semesterTermMismatch('Semester 6', '2026–27 Even')).toBeNull();
+    expect(semesterTermMismatch('Semester 5', '2026–27')).toBeNull();
+    expect(semesterTermMismatch('', '2026–27')).toBeNull();
+    expect(semesterTermMismatch('Semester 5', '')).toBeNull();
   });
 });

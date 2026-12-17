@@ -29,6 +29,7 @@ import {
   SEMESTER_OPTIONS,
   SECTION_OPTIONS,
   academicYearOptions,
+  semesterTermMismatch,
   } from '../profileOptions';
 import { CalendarReviewModal } from '../components/modals/CalendarReviewModal';
 import { ParsedTimetableResult } from '../../services/pdf/timetableParser';
@@ -202,6 +203,11 @@ export const OnboardingScreen: React.FC = () => {
             options={academicYearOptions()}
             onSelect={setAcademicYear}
           />
+          {semesterTermMismatch(semester, academicYear) && (
+            <Text style={{ color: colors.warning, fontSize: 12, marginTop: 6 }}>
+              {semesterTermMismatch(semester, academicYear)}
+            </Text>
+          )}
         </View>
 
         {/* Set Up Your Schedule Card (3 Clear Choices) */}

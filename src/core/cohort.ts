@@ -154,3 +154,39 @@ export function entryAppliesToStudent(
 export function calendarNamesGroups(entries: Array<{ title: string }>): boolean {
   return entries.some(e => parseCohortGroups(e.title) !== null);
 }
+
+/**
+ * The semesters a calendar is written for, read from the groups it names one
+ * by one ("UG-S3, S5, S7 and PG S3", "(PG S1)"): e.g. [1, 3, 5, 7] for an odd
+ * semester calendar. Broad groups that span both halves of the year ("First
+ * Years" = 1-2, "Higher Semesters" = 3+) don't count. Null when the calendar
+ * names no such groups or names both odd and even semesters.
+ */
+export function calendarSemesters(entries: Array<{ title: string }>): number[] | null {
+  const found = new Set<number>();
+  for (const e of entries) {
+    const groups = parseCohortGroups(e.title);
+    if (!groups) continue;
+    const parities = new Set(groups.map(g => g.semester % 2));
+    if (parities.size !== 1) continue;
+    groups.forEach(g => found.add(g.semester));
+  }
+  if (found.size === 0) return null;
+  const list = [...found].sort((a, b) => a - b);
+  return new Set(list.map(n => n % 2)).size === 1 ? list : null;
+}
+
+/**
+ * The calendar's semesters when the student's semester is not one of its
+ * kind (Semester 6 with an odd-semester calendar): its term dates are not the
+ * student's. Null when they fit or either side is unknown.
+ */
+export function semesterNotInCalendar(
+  entries: Array<{ title: string }>,
+  student?: StudentCohort | null
+): number[] | null {
+  if (!student || student.semester === null) return null;
+  const sems = calendarSemesters(entries);
+  if (!sems) return null;
+  return sems[0] % 2 === student.semester % 2 ? null : sems;
+}

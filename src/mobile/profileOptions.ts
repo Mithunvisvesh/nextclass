@@ -54,3 +54,19 @@ export function withPrefix(prefix: string, value?: string): string {
   if (!v) return '';
   return v.toLowerCase().startsWith(prefix.toLowerCase()) ? v : `${prefix} ${v}`;
 }
+
+/**
+ * A note when the semester and the academic year's half disagree
+ * ("Semester 6" with "2026–27 (Odd Semester)"). Only for the year values
+ * offered above: "YYYY–YY" is the odd half, "YYYY–YY Even" the even half.
+ */
+export function semesterTermMismatch(semester: string, academicYear: string): string | null {
+  const n = Number((semester.match(/\d{1,2}/) || [])[0]);
+  const m = academicYear.match(/^(\d{4}–\d{2})( Even)?$/);
+  if (!n || !m) return null;
+  const evenYear = !!m[2];
+  if ((n % 2 === 0) === evenYear) return null;
+  return `Semester ${n} falls in the ${n % 2 === 0 ? 'even' : 'odd'} half of the year, but ${m[1]} (${
+    evenYear ? 'Even' : 'Odd'
+  } Semester) is picked. Check both.`;
+}

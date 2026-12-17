@@ -383,7 +383,7 @@ export const CalendarScreen: React.FC = () => {
                     {evt.type === 'special_timetable'
                       ? `Special Order: Runs ${evt.timetableSourceDay || 'Altered'} Schedule`
                       : evt.type === 'vacation' && evt.endDate && evt.endDate !== evt.date
-                        ? `Vacation: ${evt.startDate || evt.date} to ${evt.endDate}`
+                        ? `Vacation: ${formatDatePretty(evt.startDate || evt.date)} – ${formatDatePretty(evt.endDate)}`
                         : evt.type.toUpperCase()}
                   </Text>
                 </View>
